@@ -37,13 +37,14 @@ All empirical workloads originate from publicly released, permissibly licensed p
 - **Citation**:
   ```bibtex
   @inproceedings{burstgpt2024,
-    title={BurstGPT: Characterizing and Mitigating Burstiness in Production LLM Inference Workloads},
-    author={Y. Jin et al.},
-    booktitle={Proceedings of the Nineteenth European Conference on Computer Systems (EuroSys '24)},
-    year={2024}
+    title={BurstGPT: A Real-World Workload Dataset to Optimize LLM Serving Systems},
+    author={Wang, Yuxin and others},
+    booktitle={KDD 2025},
+    year={2025},
+    doi={10.1145/3711896.3737413}
   }
   ```
-- **Trace Characteristics**: 1,429,737 HTTP requests recorded across 1,463 hours (61 consecutive days). Features include millisecond timestamps, model identifiers (GPT-3.5 and GPT-4), prompt token counts (`Request tokens`), generated token counts (`Response tokens`), and total token counts. Requests where `Response tokens == 0` serve as the empirical ground-truth failure signal.
+- **Trace Characteristics**: 1,429,737 HTTP requests recorded across 1,463 hours (61 consecutive days). Features include timestamps in seconds, model identifiers (GPT-3.5 and GPT-4), prompt token counts (`Request tokens`), generated token counts (`Response tokens`), and total token counts. Requests where `Response tokens == 0` serve as an application-level failure proxy.
 
 ### 2.2. UCI Online Video Characteristics and Transcoding Time Dataset
 - **License**: Creative Commons Attribution 4.0 International ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
@@ -52,11 +53,11 @@ All empirical workloads originate from publicly released, permissibly licensed p
 - **Citation**:
   ```bibtex
   @misc{uci_video_transcoding_335,
-    author = {Li, Z. and Xiao, Y. and Baugh, M. and Mark, N.},
+    author = {Deneke, T.},
     title = {{Online Video Characteristics and Transcoding Time Dataset}},
-    year = {2015},
+    year = {2014},
     howpublished = {UCI Machine Learning Repository},
-    doi = {10.24432/C57G7W}
+    doi = {10.24432/C58C9K}
   }
   ```
 - **Trace Characteristics**: 68,784 video transcoding records across YouTube video profiles. Contains duration, codecs (H.264, MPEG-4, VP8, FLV), spatial resolutions (width/height), bitrates, framerates, allocated memory (`umem` in KB), and execution runtime (`utime` in seconds).
