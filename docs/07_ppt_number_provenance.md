@@ -1,7 +1,9 @@
+> Historical record. For current commands and dependencies see the [project guide](../README.md). Earlier results and line numbers reflect their original runs.
+
 # 07 — Where Every Number in the Presentation Came From
 
 Use this to verify the deck before presenting. Every figure quoted on a slide of
-`/Users/palakkumari/Downloads/project_updated.pptx` is listed with the exact file it was read from.
+`results/project_updated.pptx` is listed with the exact file it was read from.
 
 **Nothing in the deck was typed by hand.** `results/build_ppt.py` loads the result files at build time
 and formats the numbers into the slides, so the deck cannot drift from the data.
@@ -34,7 +36,7 @@ and formats the numbers into the slides, so the deck cannot drift from the data.
 |---|---|---|
 | Episodes per regime | 180 | Row count of **WORKLOAD-CSV** |
 | BurstGPT requests | 1,429,737 | **HAZARD-LOG**, "Global sample size" |
-| UCI video records | 168,286 | `realdata/reports/data_profile.md` |
+| UCI video records | 68,784 | `realdata/reports/data_profile.md` |
 | Train / eval split | days 0–30 / 31–61 | `logs/run_realdata_windows.log` |
 | Steps per episode | 120 | **WORKLOAD-JSON**, `eval_steps_per_episode` |
 
@@ -214,7 +216,7 @@ Load presets ρ ∈ {0.6, 0.9, 1.2} come from **WORKLOAD-JSON**, key `load_prese
 | Crashes, risk-aware | 0.90 | **WORKLOAD-CSV**, mean `crash_count` for `risk_aware_marl` |
 | Crashes, risk-blind | 0.97 | **WORKLOAD-CSV**, mean `crash_count` for `marl` |
 | Quarantine never triggered | 0.00 everywhere | `quarantine_time` = 0.0 in all 360 rows across both CSVs |
-| Quarantine threshold | 0.85 | `risk_engine.py`, `QUARANTINE_THRESHOLD` |
+| Quarantine threshold | 0.85 | `simulation/risk_engine.py`, `QUARANTINE_THRESHOLD` |
 
 ---
 
@@ -222,8 +224,8 @@ Load presets ρ ∈ {0.6, 0.9, 1.2} come from **WORKLOAD-JSON**, key `load_prese
 
 | Claim on slide | Source |
 |---|---|
-| Linear temperature formula | `gpu.py` line 179 |
-| Hardcoded 5 % fault gate | `environment.py` line 888 |
+| Linear temperature formula | `simulation/gpu.py` line 179 |
+| Hardcoded 5 % fault gate | `simulation/environment.py` line 888 |
 | 120-step episodes | **WORKLOAD-JSON**, `eval_steps_per_episode` |
 | Quantile mapping compresses range | `realdata/llm_mapper.py`, `realdata/video_mapper.py` |
 | UCI data measured on CPU | `realdata/reports/data_profile.md`; UCI dataset 335 documentation |
@@ -235,7 +237,7 @@ Load presets ρ ∈ {0.6, 0.9, 1.2} come from **WORKLOAD-JSON**, key `load_prese
 
 | Claim on slide | Source |
 |---|---|
-| 9 scheduling algorithms | `schedulers/traditional.py` (6) + `agent.py` (1) + `marl_agent.py` (2 modes) |
+| 9 scheduling algorithms | `schedulers/traditional.py` (6) + `schedulers/agent.py` (1) + `schedulers/marl_agent.py` (2 modes) |
 | Parity, not superiority | **WORKLOAD-CSV** / **OVERLAY-CSV** group means (slide 13) |
 | H1–H3 rejected | **WORKLOAD-JSON** / **OVERLAY-JSON** (slide 17) |
 | 26.25 % hazard curve | **HAZARD-LOG** |
@@ -290,7 +292,7 @@ the older report could not be confirmed.
 Built by `results/build_ppt_v2.py`, which opens the v1 deck and inserts 14 new slides. **Every number
 on those slides is read from a result file at build time; none is typed by hand.**
 
-`/Users/palakkumari/Downloads/project_updated.pptx` and the original `mp.pptx` are **not modified**.
+`results/project_updated.pptx` and the original `mp.pptx` are **not modified**.
 
 **Run date for all v2 results: 31 October 2026.** Pre-registration commit: `3a0bcc3`.
 

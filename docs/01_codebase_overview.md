@@ -2,9 +2,6 @@
 
 **Project:** SmartGPU Allocator — An Autonomous Multi-Agent Reinforcement Learning Framework for Crash-Aware GPU Orchestration in AI-Native Cloud Systems
 **Repository folder:** `smart_gpu_allocator` (internal codename used throughout the code: *AetherGrid*)
-**Date this overview was written:** 30 October 2026
-**Size:** ~19,000 lines of Python across ~60 modules, plus a React dashboard
-
 ---
 
 ## 1. What this project is, in one paragraph
@@ -35,31 +32,39 @@ whether the answer holds up outside of made-up workloads.
 
 ## 2. Folder structure and what each part does
 
+Run modules from the repository root. For example, use `python -m examples.baseline` and import the environment with `from simulation.environment import GPUEnvironment`.
+
+| Folder | Use |
+|---|---|
+| `examples/` | Run scheduling, traffic and video demonstrations. |
+| `scripts/` | Run manual verification and concurrency stress checks separately from pytest. |
+| `training/` | Run standalone MARL training. Reports and model files go to `results/training/`. |
+
 ### 2.1 The simulated hardware (the "physics")
 
 | File | What it does |
 |---|---|
-| `gpu.py` | One simulated GPU. Tracks memory used, temperature, running jobs, queue, memory fragmentation, crash state and cooldown. Crashes above 85 °C. Capacity is 8 GB. |
-| `task.py` | The simplest job object (used by the oldest demos). Random 1–4 GB, 2–5 steps. |
+| `simulation/gpu.py` | One simulated GPU. Tracks memory used, temperature, running jobs, queue, memory fragmentation, crash state and cooldown. Crashes above 85 °C. Capacity is 8 GB. |
+| `simulation/task.py` | The simplest job object (used by the oldest demos). Random 1–4 GB, 2–5 steps. |
 | `workload/task_generator.py` | The richer job object, `EnhancedTask`, with job type (LLM / Image / Video), priority and severity. Also generates batches of jobs. |
 | `workload/traffic_patterns.py` | Controls how *many* jobs arrive per step — light, heavy, burst, peak/off-peak. |
-| `environment.py` | The main engine (~1,600 lines). Holds the 4 GPUs, advances the clock one step at a time, routes jobs through whichever scheduler is selected, and collects all statistics. This is the single most important file. |
+| `simulation/environment.py` | The main engine (~1,600 lines). Holds the 4 GPUs, advances the clock one step at a time, routes jobs through whichever scheduler is selected, and collects all statistics. This is the single most important file. |
 
 ### 2.2 The decision-makers (schedulers)
 
 | File | What it does |
 |---|---|
 | `schedulers/traditional.py` | The simple baselines: FCFS (first come first served), Round Robin (take turns), Least Loaded (pick the emptiest), Random, Best Fit, Priority. |
-| `agent.py` | Single-agent Q-learning: one brain for the whole cluster. |
-| `marl_agent.py` | The core contribution (~850 lines). `MARLAgent` = one learning agent per GPU. `MARLManager` = runs the auction between them, computes the risk and EFC penalties, and assembles the reward. |
+| `schedulers/agent.py` | Single-agent Q-learning: one brain for the whole cluster. |
+| `schedulers/marl_agent.py` | The core contribution (~850 lines). `MARLAgent` = one learning agent per GPU. `MARLManager` = runs the auction between them, computes the risk and EFC penalties, and assembles the reward. |
 
 ### 2.3 Safety and failure modelling
 
 | File | What it does |
 |---|---|
-| `risk_engine.py` | Turns a GPU's live condition into a single risk score in [0, 1] using eight weighted ingredients (see §4). Also decides quarantine. |
-| `fault_injection.py` | Deliberately injects simulated faults (memory errors, thermal events, etc.) so the schedulers can be tested against failures. Also contains the failure-impact and EFC cost calculators. |
-| `dynamic_queue.py` | A thread-safe job queue tracking every job's lifecycle: QUEUED → SCHEDULED → RUNNING → COMPLETED / FAILED / CANCELLED, with retries. |
+| `simulation/risk_engine.py` | Turns a GPU's live condition into a single risk score in [0, 1] using eight weighted ingredients (see §4). Also decides quarantine. |
+| `simulation/fault_injection.py` | Deliberately injects simulated faults (memory errors, thermal events, etc.) so the schedulers can be tested against failures. Also contains the failure-impact and EFC cost calculators. |
+| `simulation/dynamic_queue.py` | A thread-safe job queue tracking every job's lifecycle: QUEUED → SCHEDULED → RUNNING → COMPLETED / FAILED / CANCELLED, with retries. |
 
 ### 2.4 Measurement and experiments
 
@@ -68,7 +73,7 @@ whether the answer holds up outside of made-up workloads.
 | `benchmarking/` | A reusable experiment harness: `workload_generator.py` builds job streams, `scheduler_adapters.py` wraps all 6 schedulers behind one interface, `metrics.py` computes throughput/utilisation/fairness/risk, `benchmark_runner.py` and `ablation_runner.py` run the experiments, `results_store.py` saves CSV and JSON. `run_experiments.py` is the entry point. |
 | `evaluation/stats.py` | The statistics: bootstrap confidence intervals, paired differences, win rates. This is what makes the claims defensible rather than anecdotal. |
 | `evaluation/scientific_benchmark.py`, `evaluation/workload_trace.py` | The 7-scenario scientific benchmark and the trace-replay plumbing. |
-| `benchmark_schedulers.py`, `marl_vs_traditional.py`, `marl_performance_analysis.py`, `benchmark_risk_aware_marl.py` | Standalone comparison scripts, each producing a printed report. |
+| `benchmarking/benchmark_schedulers.py`, `benchmarking/marl_vs_traditional.py`, `benchmarking/marl_performance_analysis.py`, `benchmarking/benchmark_risk_aware_marl.py` | Standalone comparison scripts, each producing a printed report. |
 
 ### 2.5 The real-data pipeline (`realdata/`) — the scientifically strongest part
 
@@ -98,11 +103,11 @@ This folder replays **genuine production data** instead of invented jobs.
 | `backend/video_analyzer.py` | Reads a video file with OpenCV to estimate how much GPU memory and time it would need. |
 | `execution/` | Optional path for running *real* GPU work via PyTorch instead of simulating it. |
 | `frontend/` | React 19 + Vite + Tailwind + Recharts dashboard with 7 panels (cluster view, MARL decisions, risk, task graph, execution, benchmarking). |
-| `main.py` | **An older, superseded FastAPI app.** It has no `if __name__ == "__main__"` block, so `python main.py` does nothing. The README incorrectly calls this "the basic demo". |
+| `backend/legacy_demo.py` | Earlier standalone FastAPI demonstration. Use `backend.server:app` for the integrated dashboard. |
 
 ### 2.7 Tests
 
-`tests/` holds 17 test files; `tests/realdata/` holds 9 more covering the real-data pipeline.
+`tests/` covers the simulator, scheduling and dashboard API. `tests/realdata/` covers the trace pipeline and `tests/v2/` checks calibration and experiment pairing.
 
 ---
 
@@ -112,11 +117,11 @@ This folder replays **genuine production data** instead of invented jobs.
 Job source                Decision                 Hardware             Measurement
 ─────────────────────────────────────────────────────────────────────────────────────
 task_generator.py  ─┐
-traffic_patterns.py ─┼──► environment.py ──► schedulers/traditional.py ─┐
-realdata trace     ─┘        (the clock)      agent.py (RL)             ├──► gpu.py ──► metrics
-                                              marl_agent.py (MARL)     ─┘      ▲
+traffic_patterns.py ─┼──► simulation/environment.py ──► schedulers/traditional.py ─┐
+realdata trace     ─┘        (the clock)      schedulers/agent.py (RL)             ├──► simulation/gpu.py ──► metrics
+                                              schedulers/marl_agent.py (MARL)     ─┘      ▲
                                                       ▲                        │
-                                        risk_engine.py + fault_injection.py ───┘
+                                        simulation/risk_engine.py + simulation/fault_injection.py ───┘
 ```
 
 Every simulation step, `environment.step()` does roughly this:
@@ -133,7 +138,7 @@ Every simulation step, `environment.step()` does roughly this:
 
 ## 4. The two formulas at the heart of the project
 
-**Risk score** (`risk_engine.py`) — a weighted blend, clamped to [0, 1]:
+**Risk score** (`simulation/risk_engine.py`) — a weighted blend, clamped to [0, 1]:
 
 | Ingredient | Weight |
 |---|---|
@@ -148,7 +153,7 @@ Every simulation step, `environment.step()` does roughly this:
 
 Bands: healthy < 0.25, low risk < 0.50, suspicious < 0.75, high risk ≥ 0.75. **Quarantine at ≥ 0.85.**
 
-**Expected Failure Cost** (`marl_agent.py`):
+**Expected Failure Cost** (`schedulers/marl_agent.py`):
 
 ```
 EFC = failure_probability × failure_impact × recovery_cost      (clamped to [0, 20])
@@ -167,12 +172,12 @@ catastrophic step from destroying the learned table.
 
 | Requirement | Detail |
 |---|---|
-| **Python** | 3.9+. Verified working on **3.14.6** (macOS, Apple Silicon). |
+| **Python** | Verified working on **3.14.6** (macOS, Apple Silicon). |
 | **Hardware** | CPU only. **No physical GPU is required** — the GPUs are simulated. A real GPU is only used by the optional `execution/` PyTorch path. |
 | **Core packages** | `numpy`, `pandas`, `matplotlib`, `fastapi`, `uvicorn[standard]`, `python-multipart`, `opencv-python-headless` (all listed in `requirements.txt`), plus `pytest` for tests. |
-| **Missing from requirements.txt** | `httpx2` (needed by 5 test files that use FastAPI's TestClient) and `torch` (needed by 1 optional test). See `docs/05_results_and_findings.md`. |
+| **Included in requirements-dev.txt** | `httpx2` (needed by 5 test files that use FastAPI's TestClient) and `torch` (needed by video execution tests). See `docs/05_results_and_findings.md`. |
 | **Datasets** | Not stored in the repo. Two public files are downloaded into `realdata/data/raw/`: `BurstGPT_1.csv` (~48.5 MB) and `transcoding_mesurment.tsv` (~8.5 MB). Both are CC-BY-4.0. |
-| **Environment variables** | None required. |
+| **Environment variables** | Optional settings are listed in [.env.example](../.env.example). |
 | **Node.js** | Only for the optional React dashboard (`frontend/`). |
 
 ---

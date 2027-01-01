@@ -1,3 +1,5 @@
+> Historical record. For current commands and dependencies see the [project guide](../README.md). Earlier results and line numbers reflect their original runs.
+
 # CHANGES_MADE.md
 
 Every modification made to existing project source files during the "run the project and document it"
@@ -21,7 +23,7 @@ touched. No results were altered by this change.
 The script contained an **absolute file path belonging to the original author's Linux computer**:
 
 ```python
-ARTIFACT_DIR = Path("/home/bmsit/.gemini/antigravity/brain/3e352e17-fa78-444c-b888-445471b73dc2")
+ARTIFACT_DIR = Path("<local-artifact-directory>")
 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 ```
 
@@ -29,7 +31,7 @@ This runs at **import time**, before any plotting happens. On macOS, `/home` is 
 system-managed directory that cannot be written to, so the script crashed immediately with:
 
 ```
-OSError: [Errno 45] Operation not supported: '/home/bmsit'
+OSError: [Errno 45] Operation not supported: '<original-home>'
 ```
 
 The result: **none of the four report figures could be produced on this machine.** This was a hard
@@ -38,7 +40,7 @@ blocker, not a cosmetic issue.
 ### What was changed
 
 ```python
-ARTIFACT_DIR = Path("/home/bmsit/.gemini/antigravity/brain/3e352e17-fa78-444c-b888-445471b73dc2")
+ARTIFACT_DIR = Path("<local-artifact-directory>")
 try:
     ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 except OSError:
@@ -72,9 +74,9 @@ The user explicitly asked for the README to be updated and finalised after the m
    performance", "MARL consistently outperforms traditional methods" and "+1-5% improvement over
    traditional methods". The measured results show parity, and the pre-registered hypotheses H1-H3
    were rejected.
-2. **Seven broken links** of the form `file:///d:/BMSIT/7th%20sem%20-%20proj/...` — absolute Windows
+2. **Seven broken links** of the form `file:///<original-workspace>/...` — absolute Windows
    paths from the original author's machine.
-3. **Incorrect run instructions.** It listed `python main.py` as "Basic Demo"; that file has no
+3. **Incorrect run instructions.** It listed `python -m backend.legacy_demo` as "Basic Demo"; that file has no
    `__main__` block and produces no output.
 4. **Incomplete install instructions** (`pip install numpy` only, versus the seven packages in
    `requirements.txt`).
@@ -157,9 +159,9 @@ them blocked the project from running:
 
 | File | Problem | Why it was left alone |
 |---|---|---|
-| `main_marl_demo.py` line 140 | Crashes with `KeyError: 'llm_tasks_generated'`. `environment.get_metrics()` actually returns `light_tasks_generated`, `medium_tasks_generated`, `heavy_tasks_generated` and `extreme_tasks_generated` — there is no key with `llm` in the name. | The crash happens in the **final optional verification section**, after the whole demonstration has already printed its results. Nothing downstream depends on it, and the same functionality is covered by `verify_phase3.py` and `verify_all_features.py`, which both run cleanly. |
-| `main.py` | Running `python main.py` produces no output at all, because the file is an older FastAPI app with no `if __name__ == "__main__":` block. The README lists it as "Basic Demo". | Not broken — just mis-documented. The live server that actually works is `backend/server.py`. Correct instructions are given in `docs/02_how_to_run.md`. |
-| `requirements.txt` | Does not list `httpx2` (required by 5 test files) or `torch` (required by 1 optional test file). | Adding packages to `requirements.txt` would be a source change, and installing extra packages was blocked in this environment. Recorded in `docs/05_results_and_findings.md` instead. |
+| `examples/marl.py` line 140 | Crashes with `KeyError: 'llm_tasks_generated'`. `environment.get_metrics()` actually returns `light_tasks_generated`, `medium_tasks_generated`, `heavy_tasks_generated` and `extreme_tasks_generated` — there is no key with `llm` in the name. | The crash happens in the **final optional verification section**, after the whole demonstration has already printed its results. Nothing downstream depends on it, and the same functionality is covered by `scripts/verify_phase3.py` and `scripts/verify_all_features.py`, which both run cleanly. |
+| `backend/legacy_demo.py` | Running `python -m backend.legacy_demo` produces no output at all, because the file is an older FastAPI app with no `if __name__ == "__main__":` block. The README lists it as "Basic Demo". | Not broken — just mis-documented. The live server that actually works is `backend/server.py`. Correct instructions are given in `docs/02_how_to_run.md`. |
+| `requirements.txt` | Does not list `httpx2` (required by 5 test files) or `torch` (required by video execution tests file). | Adding packages to `requirements.txt` would be a source change, and installing extra packages was blocked in this environment. Recorded in `docs/05_results_and_findings.md` instead. |
 | Everything listed in `realdata/NOTES.md` | Eight pre-existing quirks the original authors documented rather than fixed (float truncation on preemption, duplicated if/else branches, task-ID renaming, linear temperature model, etc.). | The project's own guardrails say to leave these alone so the measured baseline stays honest. That decision was respected. |
 
 ---
@@ -199,7 +201,7 @@ fixing it afterwards would have required a re-run that the pre-registration forb
 
 ---
 
-## Change 5 — `marl_vs_traditional.py` hardcoded conclusion
+## Change 5 — `benchmarking/marl_vs_traditional.py` hardcoded conclusion
 
 ### What was wrong
 
@@ -242,7 +244,7 @@ These are new and do not affect how the project runs:
 - `logs/` — console output of every run
 - `results/graphs/`, `results/metrics/` — collected figures and metrics
 - `sample_videos/sample.mp4` — a **copy** of the existing `data/sample.mp4`, placed where
-  `phase4_real_video_demo.py` expects to find its input (`VIDEO_DIR = "sample_videos"`). This supplies
+  `examples/real_video.py` expects to find its input (`VIDEO_DIR = "sample_videos"`). This supplies
   missing input data; it is not a code change.
 - `realdata/data/raw/BurstGPT_1.csv`, `realdata/data/raw/transcoding_mesurment.tsv` and the UCI zip —
   the two public datasets, downloaded from the exact URLs in `realdata/config.py`.
@@ -259,7 +261,7 @@ not source code:
   `benchmarking/run_experiments.py`
 - `realdata/results/realdata_*_20261030_13*.csv|json` — written by `realdata/run_realdata_benchmark.py`
   (new timestamped files; the earlier runs were left untouched)
-- `marl_training_results.json` — written by `simple_marl_training.py`
+- `results/training/marl_training_results.json` — written by `training/simple_marl_training.py`
 
 Note that `realdata/reports/data_profile.md` regenerated **byte-identically**, which independently
 confirms the re-downloaded datasets match the ones originally used.

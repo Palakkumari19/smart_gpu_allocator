@@ -1,3 +1,5 @@
+> Historical record. For current commands and dependencies see the [project guide](../README.md). Earlier results and line numbers reflect their original runs.
+
 > ⚠️ **SUPERSEDED — DO NOT CITE.**
 > This document contains performance claims that the project's own later runs do **not** reproduce.
 > It is kept only for historical record. For the measured results see **`docs/05_results_and_findings.md`**
@@ -12,30 +14,30 @@
 
 | Feature | Planned in Synopsis | Found in Code | Completion % | Evidence | Status |
 |---|---|---|---:|---|---|
-| Multi-GPU simulation environment | Yes | Yes | 90% | [environment.py](environment.py), [gpu.py](gpu.py), [task.py](task.py) | Mostly Implemented |
-| GPU memory capacity and usage tracking | Yes | Yes | 100% | [gpu.py](gpu.py) | Fully Implemented |
-| GPU utilization tracking | Yes | Yes | 100% | [gpu.py](gpu.py) | Fully Implemented |
-| Queue length tracking | Yes | Yes | 100% | [gpu.py](gpu.py) | Fully Implemented |
-| Temperature/load simulation | Yes | Yes | 90% | [gpu.py](gpu.py) | Mostly Implemented |
-| Crash threshold and crash behavior | Yes | Yes | 80% | [gpu.py](gpu.py) | Mostly Implemented |
-| LLM workload generation | Yes | Yes | 80% | [workload/task_generator.py](workload/task_generator.py) | Mostly Implemented |
-| Image workload generation | Yes | Yes | 80% | [workload/task_generator.py](workload/task_generator.py) | Mostly Implemented |
-| Video workload generation | Yes | Yes | 80% | [workload/task_generator.py](workload/task_generator.py) | Mostly Implemented |
-| Variable memory requirements and execution times | Yes | Yes | 80% | [workload/task_generator.py](workload/task_generator.py) | Mostly Implemented |
-| Light / Heavy / Burst traffic patterns | Yes | Yes | 90% | [workload/traffic_patterns.py](workload/traffic_patterns.py) | Mostly Implemented |
-| FCFS / Round Robin / Least Loaded | Yes | Yes | 90% | [schedulers/traditional.py](schedulers/traditional.py) | Mostly Implemented |
+| Multi-GPU simulation environment | Yes | Yes | 90% | [simulation/environment.py](../simulation/environment.py), [simulation/gpu.py](../simulation/gpu.py), [simulation/task.py](../simulation/task.py) | Mostly Implemented |
+| GPU memory capacity and usage tracking | Yes | Yes | 100% | [simulation/gpu.py](../simulation/gpu.py) | Fully Implemented |
+| GPU utilization tracking | Yes | Yes | 100% | [simulation/gpu.py](../simulation/gpu.py) | Fully Implemented |
+| Queue length tracking | Yes | Yes | 100% | [simulation/gpu.py](../simulation/gpu.py) | Fully Implemented |
+| Temperature/load simulation | Yes | Yes | 90% | [simulation/gpu.py](../simulation/gpu.py) | Mostly Implemented |
+| Crash threshold and crash behavior | Yes | Yes | 80% | [simulation/gpu.py](../simulation/gpu.py) | Mostly Implemented |
+| LLM workload generation | Yes | Yes | 80% | [workload/task_generator.py](../workload/task_generator.py) | Mostly Implemented |
+| Image workload generation | Yes | Yes | 80% | [workload/task_generator.py](../workload/task_generator.py) | Mostly Implemented |
+| Video workload generation | Yes | Yes | 80% | [workload/task_generator.py](../workload/task_generator.py) | Mostly Implemented |
+| Variable memory requirements and execution times | Yes | Yes | 80% | [workload/task_generator.py](../workload/task_generator.py) | Mostly Implemented |
+| Light / Heavy / Burst traffic patterns | Yes | Yes | 90% | [workload/traffic_patterns.py](../workload/traffic_patterns.py) | Mostly Implemented |
+| FCFS / Round Robin / Least Loaded | Yes | Yes | 90% | [schedulers/traditional.py](../schedulers/traditional.py) | Mostly Implemented |
 | Gymnasium environment | Yes | No | 0% | No imports or wrappers found | Missing |
 | Stable Baselines3 integration | Yes | No | 0% | No imports or model training code using SB3 | Missing |
 | PPO implementation | Yes | No | 0% | No policy network or PPO training loop | Missing |
-| Single-agent RL scheduler | Yes | Yes | 40% | [agent.py](agent.py), [environment.py](environment.py) | Partially Implemented |
-| Cooperative MARL | Yes | Partial | 45% | [marl_agent.py](marl_agent.py) | Partially Implemented |
+| Single-agent RL scheduler | Yes | Yes | 40% | [schedulers/agent.py](../schedulers/agent.py), [simulation/environment.py](../simulation/environment.py) | Partially Implemented |
+| Cooperative MARL | Yes | Partial | 45% | [schedulers/marl_agent.py](../schedulers/marl_agent.py) | Partially Implemented |
 | Accept / Reject / Delay / Offload actions | Yes | No | 0% | No explicit action space for these decisions | Missing |
 | Shared reward mechanism | Yes | No | 0% | Each agent uses its own reward; no shared/global reward | Missing |
-| Neighbor GPU awareness | Yes | Partial | 30% | [marl_agent.py](marl_agent.py) uses cluster state, but no explicit message passing | Prototype Only |
-| Agent coordination | Yes | Partial | 35% | [marl_agent.py](marl_agent.py) has coordination hooks but no real communication | Prototype Only |
-| Crash-aware scheduling | Yes | Yes | 75% | [gpu.py](gpu.py), [environment.py](environment.py) | Mostly Implemented |
-| Latency / throughput / utilization / crash metrics | Yes | Yes | 70% | [environment.py](environment.py), [benchmark_schedulers.py](benchmark_schedulers.py) | Mostly Implemented |
-| Comparison across traffic regimes | Yes | Yes | 70% | [main_traffic_demo.py](main_traffic_demo.py), [benchmark_schedulers.py](benchmark_schedulers.py) | Mostly Implemented |
+| Neighbor GPU awareness | Yes | Partial | 30% | [schedulers/marl_agent.py](../schedulers/marl_agent.py) uses cluster state, but no explicit message passing | Prototype Only |
+| Agent coordination | Yes | Partial | 35% | [schedulers/marl_agent.py](../schedulers/marl_agent.py) has coordination hooks but no real communication | Prototype Only |
+| Crash-aware scheduling | Yes | Yes | 75% | [simulation/gpu.py](../simulation/gpu.py), [simulation/environment.py](../simulation/environment.py) | Mostly Implemented |
+| Latency / throughput / utilization / crash metrics | Yes | Yes | 70% | [simulation/environment.py](../simulation/environment.py), [benchmarking/benchmark_schedulers.py](../benchmarking/benchmark_schedulers.py) | Mostly Implemented |
+| Comparison across traffic regimes | Yes | Yes | 70% | [examples/traffic.py](../examples/traffic.py), [benchmarking/benchmark_schedulers.py](../benchmarking/benchmark_schedulers.py) | Mostly Implemented |
 
 ## 2. Overall Completion Estimate
 
@@ -103,33 +105,33 @@
 
 | Feature | Present? | Evidence |
 |---|---|---|
-| Multi-GPU simulation | Yes | [environment.py](environment.py), [gpu.py](gpu.py) |
-| GPU memory tracking | Yes | [gpu.py](gpu.py) |
-| GPU temperature simulation | Yes | [gpu.py](gpu.py) |
-| GPU crashes | Yes | [gpu.py](gpu.py) |
-| Cooldown periods | Yes | [gpu.py](gpu.py) |
-| Memory fragmentation | Yes | [gpu.py](gpu.py) |
-| Preemption | Yes | [gpu.py](gpu.py), [task.py](task.py) |
-| Task queues | Yes | [gpu.py](gpu.py) |
-| LLM workload generation | Yes | [workload/task_generator.py](workload/task_generator.py) |
-| Image workload generation | Yes | [workload/task_generator.py](workload/task_generator.py) |
-| Video workload generation | Yes | [workload/task_generator.py](workload/task_generator.py) |
-| Light traffic | Yes | [workload/traffic_patterns.py](workload/traffic_patterns.py) |
-| Heavy traffic | Yes | [workload/traffic_patterns.py](workload/traffic_patterns.py) |
-| Burst traffic | Yes | [workload/traffic_patterns.py](workload/traffic_patterns.py) |
-| FCFS | Yes | [schedulers/traditional.py](schedulers/traditional.py) |
-| Round Robin | Yes | [schedulers/traditional.py](schedulers/traditional.py) |
-| Least Loaded | Yes | [schedulers/traditional.py](schedulers/traditional.py) |
-| Best Fit | Yes | [schedulers/traditional.py](schedulers/traditional.py) |
-| Random Scheduler | Yes | [schedulers/traditional.py](schedulers/traditional.py) |
-| Priority Scheduler | Yes | [schedulers/traditional.py](schedulers/traditional.py) |
-| Single-Agent RL | Yes | [agent.py](agent.py) |
-| Multi-Agent RL | Yes | [marl_agent.py](marl_agent.py) |
-| Agent coordination | Partial | [marl_agent.py](marl_agent.py) |
-| Shared rewards | No | [marl_agent.py](marl_agent.py) |
-| Model persistence | Yes | [marl_agent.py](marl_agent.py), [marl_training_system.py](marl_training_system.py) |
-| Training loops | Yes | [marl_training_system.py](marl_training_system.py) |
-| Benchmarking | Yes | [benchmark_schedulers.py](benchmark_schedulers.py) |
+| Multi-GPU simulation | Yes | [simulation/environment.py](../simulation/environment.py), [simulation/gpu.py](../simulation/gpu.py) |
+| GPU memory tracking | Yes | [simulation/gpu.py](../simulation/gpu.py) |
+| GPU temperature simulation | Yes | [simulation/gpu.py](../simulation/gpu.py) |
+| GPU crashes | Yes | [simulation/gpu.py](../simulation/gpu.py) |
+| Cooldown periods | Yes | [simulation/gpu.py](../simulation/gpu.py) |
+| Memory fragmentation | Yes | [simulation/gpu.py](../simulation/gpu.py) |
+| Preemption | Yes | [simulation/gpu.py](../simulation/gpu.py), [simulation/task.py](../simulation/task.py) |
+| Task queues | Yes | [simulation/gpu.py](../simulation/gpu.py) |
+| LLM workload generation | Yes | [workload/task_generator.py](../workload/task_generator.py) |
+| Image workload generation | Yes | [workload/task_generator.py](../workload/task_generator.py) |
+| Video workload generation | Yes | [workload/task_generator.py](../workload/task_generator.py) |
+| Light traffic | Yes | [workload/traffic_patterns.py](../workload/traffic_patterns.py) |
+| Heavy traffic | Yes | [workload/traffic_patterns.py](../workload/traffic_patterns.py) |
+| Burst traffic | Yes | [workload/traffic_patterns.py](../workload/traffic_patterns.py) |
+| FCFS | Yes | [schedulers/traditional.py](../schedulers/traditional.py) |
+| Round Robin | Yes | [schedulers/traditional.py](../schedulers/traditional.py) |
+| Least Loaded | Yes | [schedulers/traditional.py](../schedulers/traditional.py) |
+| Best Fit | Yes | [schedulers/traditional.py](../schedulers/traditional.py) |
+| Random Scheduler | Yes | [schedulers/traditional.py](../schedulers/traditional.py) |
+| Priority Scheduler | Yes | [schedulers/traditional.py](../schedulers/traditional.py) |
+| Single-Agent RL | Yes | [schedulers/agent.py](../schedulers/agent.py) |
+| Multi-Agent RL | Yes | [schedulers/marl_agent.py](../schedulers/marl_agent.py) |
+| Agent coordination | Partial | [schedulers/marl_agent.py](../schedulers/marl_agent.py) |
+| Shared rewards | No | [schedulers/marl_agent.py](../schedulers/marl_agent.py) |
+| Model persistence | Yes | [schedulers/marl_agent.py](../schedulers/marl_agent.py), [training/marl_training_system.py](../training/marl_training_system.py) |
+| Training loops | Yes | [training/marl_training_system.py](../training/marl_training_system.py) |
+| Benchmarking | Yes | [benchmarking/benchmark_schedulers.py](../benchmarking/benchmark_schedulers.py) |
 
 ## 5. RL Authenticity Review
 
@@ -137,11 +139,11 @@ The RL implementation is best described as a simplified Q-learning prototype, no
 
 ### Why
 
-- State space: The state is a handcrafted tuple of GPU metrics such as memory usage, temperature, queue length, and running tasks in [agent.py](agent.py).
+- State space: The state is a handcrafted tuple of GPU metrics such as memory usage, temperature, queue length, and running tasks in [schedulers/agent.py](../schedulers/agent.py).
 - Action space: The action is effectively a GPU index choice; there is no rich policy output or environment action schema.
-- Reward design: Rewards are heuristic-based and manually engineered around load, temperature, and memory usage in [environment.py](environment.py).
+- Reward design: Rewards are heuristic-based and manually engineered around load, temperature, and memory usage in [simulation/environment.py](../simulation/environment.py).
 - Learning updates: The update rule is a tabular Q-learning update, not PPO or any modern policy-gradient method.
-- Exploration strategy: The implementation uses epsilon-greedy exploration in [agent.py](agent.py).
+- Exploration strategy: The implementation uses epsilon-greedy exploration in [schedulers/agent.py](../schedulers/agent.py).
 
 ### Assessment
 
@@ -155,13 +157,13 @@ The MARL implementation is not true cooperative MARL in the research sense. It i
 
 - Agents do not communicate directly with one another.
 - Agents do not share rewards.
-- Agents do not exchange state information beyond the manager building a cluster summary in [marl_agent.py](marl_agent.py).
+- Agents do not exchange state information beyond the manager building a cluster summary in [schedulers/marl_agent.py](../schedulers/marl_agent.py).
 - There is no centralized training loop with a shared critic.
 - Execution is effectively centralized in the manager’s selection logic, with per-agent Q-tables updated independently.
 
 ### Evidence
 
-- The manager computes cluster-wide statistics in [marl_agent.py](marl_agent.py).
+- The manager computes cluster-wide statistics in [schedulers/marl_agent.py](../schedulers/marl_agent.py).
 - The manager chooses a GPU and then updates the selected agent’s Q-table.
 - There is no message-passing layer, no shared policy, and no joint optimization objective.
 
@@ -169,9 +171,9 @@ The MARL implementation is not true cooperative MARL in the research sense. It i
 
 ### Technologies actually used
 
-- NumPy: Yes, used in [agent.py](agent.py) and [marl_agent.py](marl_agent.py).
-- Pandas: Yes, used in [benchmark_schedulers.py](benchmark_schedulers.py).
-- Matplotlib: Listed in [requirements.txt](requirements.txt), but I did not find meaningful plotting code or usage in the workspace.
+- NumPy: Yes, used in [schedulers/agent.py](../schedulers/agent.py) and [schedulers/marl_agent.py](../schedulers/marl_agent.py).
+- Pandas: Yes, used in [benchmarking/benchmark_schedulers.py](../benchmarking/benchmark_schedulers.py).
+- Matplotlib: Listed in [requirements.txt](../requirements.txt), but I did not find meaningful plotting code or usage in the workspace.
 - Gymnasium: No evidence found.
 - Stable Baselines3: No evidence found.
 - PPO: No evidence found.
@@ -222,11 +224,11 @@ The code is organized and readable, but the scientific claims are stronger than 
 
 ### Files to modify first
 
-- [environment.py](environment.py)
-- [agent.py](agent.py)
-- [marl_agent.py](marl_agent.py)
-- [requirements.txt](requirements.txt)
-- [benchmark_schedulers.py](benchmark_schedulers.py)
+- [simulation/environment.py](../simulation/environment.py)
+- [schedulers/agent.py](../schedulers/agent.py)
+- [schedulers/marl_agent.py](../schedulers/marl_agent.py)
+- [requirements.txt](../requirements.txt)
+- [benchmarking/benchmark_schedulers.py](../benchmarking/benchmark_schedulers.py)
 
 ### Beginner-friendly tasks
 

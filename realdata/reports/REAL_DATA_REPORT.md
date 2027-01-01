@@ -1,10 +1,12 @@
+> Historical record. For current commands and dependencies see the [project guide](../../README.md). Earlier results and line numbers reflect their original runs.
+
 # Empirical Risk Evaluation Report: Real-Data Trace Replay & Benchmark
 
 **Repository Branch**: `realdata-risk`  
 **Evaluation Mode**: Full Benchmark (360 total episodes: 180 Workload-Only, 180 Workload + Empirical Hazard Overlay)  
 **Cluster Architecture**: Simulated 4-GPU Node ($4 \times 8\text{ GB}$ VRAM, 32 GB Cluster Capacity)  
 **Schedulers Evaluated**: FCFS (`fcfs`), Round Robin (`round_robin`), Least Loaded (`least_loaded`), Centralized Single-Agent RL (`rl`), Risk-Blind MARL (`marl`), Risk-Aware MARL (`risk_aware_marl`)  
-**Pre-Registration Compliance**: Strict adherence to pre-registered hypotheses and decision rules in [`realdata/PREREGISTRATION.md`](file:///home/bmsit/Downloads/gpu-draft-main/realdata/PREREGISTRATION.md). Zero cherry-picking, zero metric omissions, and zero scheduler-specific score bonuses.
+**Pre-Registration Compliance**: Strict adherence to pre-registered hypotheses and decision rules in [`realdata/PREREGISTRATION.md`](../PREREGISTRATION.md). Zero cherry-picking, zero metric omissions, and zero scheduler-specific score bonuses.
 
 ---
 
@@ -57,7 +59,7 @@ All empirical workloads originate from publicly released, permissibly licensed p
     doi = {10.24432/C57G7W}
   }
   ```
-- **Trace Characteristics**: 168,286 video transcoding records across YouTube video profiles. Contains duration, codecs (H.264, MPEG-4, VP8, FLV), spatial resolutions (width/height), bitrates, framerates, allocated memory (`umem` in KB), and execution runtime (`utime` in seconds).
+- **Trace Characteristics**: 68,784 video transcoding records across YouTube video profiles. Contains duration, codecs (H.264, MPEG-4, VP8, FLV), spatial resolutions (width/height), bitrates, framerates, allocated memory (`umem` in KB), and execution runtime (`utime` in seconds).
 
 ---
 
@@ -93,13 +95,13 @@ shasum -a 256 realdata/data/raw/BurstGPT_1.csv realdata/data/raw/transcoding_mes
 
 ## 3. Mapping Assumptions & Trace Synthesis
 
-The mapping from raw dataset records to simulation tasks in [`realdata/video_mapper.py`](file:///home/bmsit/Downloads/gpu-draft-main/realdata/video_mapper.py) and [`realdata/llm_mapper.py`](file:///home/bmsit/Downloads/gpu-draft-main/realdata/llm_mapper.py) preserves relative rank order without linear distortion:
+The mapping from raw dataset records to simulation tasks in [`realdata/video_mapper.py`](../video_mapper.py) and [`realdata/llm_mapper.py`](../llm_mapper.py) preserves relative rank order without linear distortion:
 
 ```mermaid
 flowchart TD
     subgraph RawData ["Raw Traces"]
         B["BurstGPT_1.csv<br/>(1.43M LLM Requests)"]
-        V["transcoding_mesurment.tsv<br/>(168k Video Records)"]
+        V["transcoding_mesurment.tsv<br/>(68.8k Video Records)"]
     end
 
     subgraph QuantileMapping ["Quantile Calibration"]
@@ -137,12 +139,12 @@ Rather than applying arbitrary linear multipliers that truncate distributions or
 - **Video Tasks**:
   - Memory: $x = \log(\text{umem})$ percentiles mapped to $[1.0, 8.0]\text{ GB}$.
   - Execution Duration: `utime` percentiles mapped to $[1, 20]$ simulation steps.
-  - Calibration persisted to [`realdata/calibration/video_calibration.json`](file:///home/bmsit/Downloads/gpu-draft-main/realdata/calibration/video_calibration.json).
+  - Calibration persisted to [`realdata/calibration/video_calibration.json`](../calibration/video_calibration.json).
 - **LLM Inference Tasks**:
   - Memory (KV-Cache proxy): `Total tokens` (Prompt + Generation) percentiles mapped to $[1.0, 8.0]\text{ GB}$.
   - Execution Duration: `Response tokens` percentiles mapped to $[1, 20]$ steps.
-  - Calibration persisted to [`realdata/calibration/llm_calibration.json`](file:///home/bmsit/Downloads/gpu-draft-main/realdata/calibration/llm_calibration.json).
-- **Task Construction**: All tasks are instantiated via the existing constructor [`EnhancedTask(task_type, memory_required, execution_time)`](file:///home/bmsit/Downloads/gpu-draft-main/workload/task_generator.py#L367) with zero modifications to existing classes.
+  - Calibration persisted to [`realdata/calibration/llm_calibration.json`](../calibration/llm_calibration.json).
+- **Task Construction**: All tasks are instantiated via the existing constructor [`EnhancedTask(task_type, memory_required, execution_time)`](../../workload/task_generator.py#L367) with zero modifications to existing classes.
 
 ### 3.2. Workload Composition & Offered Load Rescaling
 - **Multi-Modal Mix**: Each generated step blends 80% LLM inference requests and 20% video transcoding tasks.
@@ -162,7 +164,7 @@ To guarantee clean generalization without data leakage, temporal windows are par
 
 ## 4. Empirical Hazard Curve Calibration
 
-In [`realdata/hazard.py`](file:///home/bmsit/Downloads/gpu-draft-main/realdata/hazard.py), we calibrated empirical failure probabilities from the complete BurstGPT dataset (1,429,737 requests, 25,443 observed failures, global failure rate: 1.78%).
+In [`realdata/hazard.py`](../hazard.py), we calibrated empirical failure probabilities from the complete BurstGPT dataset (1,429,737 requests, 25,443 observed failures, global failure rate: 1.78%).
 
 ### 4.1. Calibrated Dispersion Hazard Table
 All confidence intervals are exact 95% Wilson score intervals:
@@ -198,7 +200,7 @@ In this regime, task arrivals and resource consumption follow real data, while f
 | `risk_aware_marl` | $0.2619 \pm 0.1237$ | $7.2010 \pm 6.6853$ | $0.9000 \pm 1.1552$ | $0.0000 \pm 0.0000$ | $18.4333 \pm 10.4343$ |
 
 #### Pre-Registered Statistical Hypotheses (Risk-Aware MARL vs Strongest Baseline):
-*Artifact reference*: [`realdata/results/realdata_summary_workload_20261030_070931.json`](file:///home/bmsit/Downloads/gpu-draft-main/realdata/results/realdata_summary_workload_20261030_070931.json)
+*Artifact reference*: [`realdata/results/realdata_summary_workload_20261030_070931.json`](../results/realdata_summary_workload_20261030_070931.json)
 
 | Metric | Strongest Baseline | Baseline Mean | Risk-Aware MARL Mean | Paired Mean Diff | Bootstrap 95% CI | Win Rate | Verdict |
 |---|---|---|---|---|---|---|---|
@@ -212,7 +214,7 @@ In this regime, task arrivals and resource consumption follow real data, while f
 
 ### 5.2. Experiment 2: Workload + Empirical Hazard Overlay (180 Episodes)
 
-In this regime, tasks in execution on each GPU are evaluated every step against the empirical failure probability calibrated from the active window's dispersion index (e.g. 26.25% in high-dispersion bursts) using [`step_with_hazard_overlay`](file:///home/bmsit/Downloads/gpu-draft-main/realdata/risk_overlay.py#L210).
+In this regime, tasks in execution on each GPU are evaluated every step against the empirical failure probability calibrated from the active window's dispersion index (e.g. 26.25% in high-dispersion bursts) using [`step_with_hazard_overlay`](../risk_overlay.py#L210).
 
 #### Comprehensive Multi-Scheduler Performance (Mean $\pm$ Std):
 | Scheduler | Avg Risk Exposure (Lower is Better) | Terminal EFC (Lower is Better) | Crash Count (Lower is Better) | Quarantine Time (Lower is Better) | Completed Tasks (Higher is Better) |
@@ -225,7 +227,7 @@ In this regime, tasks in execution on each GPU are evaluated every step against 
 | `risk_aware_marl` | $0.3848 \pm 0.0980$ | $9.9388 \pm 7.7000$ | $1.0667 \pm 1.2576$ | $0.0000 \pm 0.0000$ | $18.0333 \pm 10.4270$ |
 
 #### Pre-Registered Statistical Hypotheses (Risk-Aware MARL vs Strongest Baseline):
-*Artifact reference*: [`realdata/results/realdata_summary_overlay_20261030_071319.json`](file:///home/bmsit/Downloads/gpu-draft-main/realdata/results/realdata_summary_overlay_20261030_071319.json)
+*Artifact reference*: [`realdata/results/realdata_summary_overlay_20261030_071319.json`](../results/realdata_summary_overlay_20261030_071319.json)
 
 | Metric | Strongest Baseline | Baseline Mean | Risk-Aware MARL Mean | Paired Mean Diff | Bootstrap 95% CI | Win Rate | Verdict |
 |---|---|---|---|---|---|---|---|
@@ -251,7 +253,7 @@ xychart-beta
 
 ### Why Did Centralized RL Win on Risk and Crashes?
 1. **Low Cluster Throughput**: Over the 120-step episodes, `rl` completed an average of only **6.17–6.43 tasks**, leaving GPUs idle for the majority of the simulation horizon.
-2. **Thermal & Anomaly Physics**: In [`gpu.py:179`](file:///home/bmsit/Downloads/gpu-draft-main/gpu.py#L179), GPU temperature rise is driven by task queue length (`temp_increase = randint(1, 4) + len(queue)//2`). GPUs running few tasks stay cool, avoid thermal throttling, and do not trigger temperature-induced crashes.
+2. **Thermal & Anomaly Physics**: In [`simulation/gpu.py:179`](../../simulation/gpu.py#L179), GPU temperature rise is driven by task queue length (`temp_increase = randint(1, 4) + len(queue)//2`). GPUs running few tasks stay cool, avoid thermal throttling, and do not trigger temperature-induced crashes.
 3. **The Starvation Paradox**: An algorithm that admits zero tasks achieves a risk score of zero and zero crashes. The pre-registered definition of "strongest baseline" evaluates each metric independently without penalizing throughput failure in the risk calculation. As a result, `rl` emerged as the mathematical "strongest baseline" on risk, EFC, and crashes, despite severely starving the cluster.
 
 ### Head-to-Head Comparison: Risk-Aware MARL vs Risk-Blind MARL:
@@ -264,7 +266,7 @@ When comparing dispatchers that actually fulfill cluster demand:
 
 ## 7. Pre-Registered Hypothesis Verdict
 
-Evaluating the empirical results strictly against the superiority criteria set in [`realdata/PREREGISTRATION.md`](file:///home/bmsit/Downloads/gpu-draft-main/realdata/PREREGISTRATION.md) (requires 95% CI excluding zero in favorable direction AND $\ge 60\%$ win rate against the strongest baseline):
+Evaluating the empirical results strictly against the superiority criteria set in [`realdata/PREREGISTRATION.md`](../PREREGISTRATION.md) (requires 95% CI excluding zero in favorable direction AND $\ge 60\%$ win rate against the strongest baseline):
 
 | Hypothesis | Metric | Result vs Strongest Baseline | Win Rate | Pre-Registered Verdict |
 |---|---|---|---|---|
@@ -284,16 +286,16 @@ To maintain scientific integrity and prevent over-generalization, the following 
 
 1. **Simulated Physics vs Real Hardware**:
    - The underlying GPU simulation models discrete time steps rather than continuous instruction pipelines.
-   - GPU heating follows an empirical linear additive formula in `gpu.py:179` rather than real thermodynamic convective dissipation.
-   - Built-in failure injection relies on a hardcoded 5% synthetic gate in `environment.py:888` (documented in Note 7).
+   - GPU heating follows an empirical linear additive formula in `simulation/gpu.py:179` rather than real thermodynamic convective dissipation.
+   - Built-in failure injection relies on a hardcoded 5% synthetic gate in `simulation/environment.py:888` (documented in Note 7).
 2. **Quantile Mapping Distortions**:
    - Quantile mapping preserves rank order but compresses physical dynamic range. A 500-token prompt and a 30,000-token prompt are mapped onto discrete 1.0–8.0 GB brackets. It does not model non-linear quadratic attention memory scaling ($\mathcal{O}(N^2)$).
 3. **CPU-Measured Video Transcoding Telemetry**:
    - The UCI dataset was measured using `ffmpeg` on general-purpose CPUs (`umem`, `utime`). It does not represent dedicated GPU hardware encoders (NVENC/NVDEC) or TensorRT acceleration.
 4. **Scale & Infrastructure Mismatch**:
    - Production traces were harvested from multi-thousand-node hyperscaler clusters (BurstGPT server fleets, Alibaba datacenters). Compressing these macroscopic arrival rates onto a single 4-GPU node ($4 \times 8\text{ GB}$) necessarily alters queuing and preemption dynamics.
-5. **Codebase Quirks Documented in [`realdata/NOTES.md`](file:///home/bmsit/Downloads/gpu-draft-main/realdata/NOTES.md)**:
-   - **Task ID Renaming (Note 8)**: `environment.py:433` renames tasks not matching `r"video_\d{4}"` to `video_XXXX`.
+5. **Codebase Quirks Documented in [`realdata/NOTES.md`](../NOTES.md)**:
+   - **Task ID Renaming (Note 8)**: `simulation/environment.py:433` renames tasks not matching `r"video_\d{4}"` to `video_XXXX`.
    - **Queue Buffering Disparity (Note 6)**: Traditional schedulers (`fcfs`, `round_robin`, `least_loaded`) hold admitted tasks indefinitely in memory queues rather than explicitly dropping them, confounding percentage failure rates.
    - **Float Truncation on Preemption (Note 3)**: `EnhancedTask.preempt()` reduces execution time by 0.7, turning integer step durations into floating-point numbers.
 
@@ -302,7 +304,7 @@ To maintain scientific integrity and prevent over-generalization, the following 
 ## 9. Codebase Integrity & Git Audit
 
 In compliance with the project guardrails:
-- All additions reside exclusively in [`realdata/`](file:///home/bmsit/Downloads/gpu-draft-main/realdata/) and [`tests/realdata/`](file:///home/bmsit/Downloads/gpu-draft-main/tests/realdata/).
+- All additions reside exclusively in [`realdata/`](..) and [`tests/realdata/`](../../tests/realdata).
 - **Zero** existing files outside these directories were edited, renamed, or moved.
 - Full test suite status:
   ```text

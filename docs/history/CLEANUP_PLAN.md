@@ -1,3 +1,5 @@
+> Historical record. For current commands and dependencies see the [project guide](../../README.md). Earlier results and line numbers reflect their original runs.
+
 # Cleanup plan — final state of branch `v2-improvements`
 
 Written 31 October 2026, before any files were touched. Every candidate was checked for
@@ -15,7 +17,7 @@ never removed, so the links in those documents keep resolving.
 |---|---|---|
 | `__pycache__/` directories | 13 | Python bytecode, regenerated on import. Untracked; already in `.gitignore` |
 | `*.pyc` files | 77 | Same. Untracked |
-| `uvicorn.log` | 1 | 2-line error log from the **original author's Linux machine** (`/home/bmsit/…`, "Address already in use"). Not referenced anywhere. Not our evidence |
+| `uvicorn.log` | 1 | 2-line error log from the **original author's Linux machine** (`<original-home>/…`, "Address already in use"). Not referenced anywhere. Not our evidence |
 
 Nothing else is deleted. No tracked source, result, log or figure is removed.
 
@@ -37,12 +39,12 @@ These contain performance claims that today's runs do **not** reproduce. `README
 | Item | Why |
 |---|---|
 | `logs/` (38 tracked files) | **Cited as evidence** throughout `docs/05`, `README.md`, `CHANGES_MADE.md` |
-| `logs/run_main.log` (0 bytes) | Its **emptiness is the evidence** for the documented "`main.py` produces no output" finding (README §Known issues, docs/05 §10) |
+| `logs/run_main.log` (0 bytes) | Its **emptiness is the evidence** for the documented "`backend/legacy_demo.py` produces no output" finding (README §Known issues, docs/05 §10) |
 | `logs/v2/`, `logs/v2_tuning_log.csv` | Final-test console output and all 20 tuning configurations |
 | `results/`, `realdata/results/` | All figures, metrics and the 6,480-episode result CSVs |
 | `realdata/PREREGISTRATION*.md` | Must stay untouched and visible by instruction |
 | `BIT6`–`BIT9`, `MARL_TRAINING_GUIDE.md` | Architecture/design docs linked from README's doc table; describe the system, not superseded results |
-| `marl_training_results.json` | Written by `simple_marl_training.py`; cited in `CHANGES_MADE.md` |
+| `results/training/marl_training_results.json` | Written by `training/simple_marl_training.py`; cited in `CHANGES_MADE.md` |
 | `docs/`, `v2/`, `tests/`, all source | Current work |
 | `realdata/data/raw/*` | Datasets — already untracked and ignored; `realdata/fetch_data.py` downloads them |
 

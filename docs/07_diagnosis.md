@@ -292,7 +292,7 @@ confound.
 ### 6d. Checked and found clean
 
 - `set_eval_mode()` correctly sets `learning_enabled = False` and ε = 0, and `learning_enabled` is
-  honoured at all four update sites in `environment.py` (lines 631, 735, 769, 945). **v1's frozen
+  honoured at all four update sites in `simulation/environment.py` (lines 631, 735, 769, 945). **v1's frozen
   Q-table protocol was sound.**
 - `enable_deterministic_physics()` is applied to every environment in both training and evaluation.
 - Trace pairing is correct: one master trace per condition, deep-copied to all six schedulers.

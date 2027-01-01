@@ -1,3 +1,5 @@
+> Historical record. For current commands and dependencies see the [project guide](../README.md). Earlier results and line numbers reflect their original runs.
+
 > ⚠️ **SUPERSEDED — DO NOT CITE.**
 > This document contains performance claims that the project's own later runs do **not** reproduce.
 > It is kept only for historical record. For the measured results see **`docs/05_results_and_findings.md`**
@@ -126,26 +128,26 @@ MARL (Multi)    | 39        | 70.4%    | 551.0    | Competitive
 
 ## **📁 NEW FILES CREATED**
 
-### **marl_agent.py**
+### **schedulers/marl_agent.py**
 - `MARLAgent` class - Individual GPU agent implementation
 - `MARLManager` class - Multi-agent coordination system
 - Q-learning implementation with enhanced state representation
 - Comprehensive reward calculation system
 - Model save/load functionality
 
-### **main_marl_demo.py**
+### **examples/marl.py**
 - MARL scheduler demonstration
 - Performance comparison with other schedulers
 - Individual agent analysis
 - Feature verification with MARL
 
-### **benchmark_schedulers.py**
+### **benchmarking/benchmark_schedulers.py**
 - Comprehensive benchmarking of all schedulers
 - Performance comparison table
 - MARL vs other schedulers analysis
 - Statistical analysis and best performer identification
 
-### **verify_all_features.py**
+### **scripts/verify_all_features.py**
 - Complete feature verification system
 - Tests all phases and steps
 - Individual component testing
@@ -157,7 +159,7 @@ MARL (Multi)    | 39        | 70.4%    | 551.0    | Competitive
 
 ### **Basic MARL Usage**
 ```python
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 
 # Create environment with MARL scheduler
 env = GPUEnvironment(scheduler="marl")
@@ -184,7 +186,7 @@ for agent_stat in marl_stats['agent_stats']:
 
 ### **Benchmarking All Schedulers**
 ```python
-from benchmark_schedulers import benchmark_all_schedulers
+from benchmarking.benchmark_schedulers import benchmark_all_schedulers
 
 # Compare all schedulers
 results = benchmark_all_schedulers()

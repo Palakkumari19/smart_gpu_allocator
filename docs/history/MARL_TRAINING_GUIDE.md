@@ -1,3 +1,5 @@
+> Historical record. For current commands and dependencies see the [project guide](../../README.md). Earlier results and line numbers reflect their original runs.
+
 # MARL Training System - Superior Performance Guide
 
 ## **🎯 OBJECTIVE**
@@ -59,7 +61,7 @@ Traditional Least Loaded | 41%      | Baseline
 
 ### **Basic Training**
 ```python
-from simple_marl_training import demonstrate_marl_training
+from training.simple_marl_training import demonstrate_marl_training
 
 # Run training demonstration
 demonstrate_marl_training()
@@ -94,7 +96,7 @@ trainer.compare_models(model_files)
 
 ### **1. Single Scenario Training**
 ```python
-from marl_training_system import MARLTrainingSystem
+from training.marl_training_system import MARLTrainingSystem
 
 trainer = MARLTrainingSystem()
 
@@ -166,8 +168,8 @@ print(f"Training report saved: {report_file}")
 ## **🔮 IMPLEMENTATION DETAILS**
 
 ### **Files Created**
-1. **`marl_training_system.py`** - Advanced training system
-2. **`simple_marl_training.py`** - Clean demonstration script
+1. **`training/marl_training_system.py`** - Advanced training system
+2. **`training/simple_marl_training.py`** - Clean demonstration script
 3. **`MARL_TRAINING_GUIDE.md`** - Complete documentation
 
 ### **Key Features**

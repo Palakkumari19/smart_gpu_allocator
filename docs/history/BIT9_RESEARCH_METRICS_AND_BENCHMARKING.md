@@ -1,3 +1,5 @@
+> Historical record. For current commands and dependencies see the [project guide](../../README.md). Earlier results and line numbers reflect their original runs.
+
 # Bit 9 — Research Metrics + Benchmarking Report
 
 ## SmartGPU Allocator / AetherGrid — RL-Based GPU Scheduling & Orchestration
@@ -22,14 +24,14 @@ Every algorithm was evaluated against the identical simulator, task interface, a
 
 | Identifier | Strategy Name | Source Module & Implementation Mechanism | Status |
 |---|---|---|---|
-| `fcfs` | **First-Come, First-Served** | `schedulers/traditional.py::FCFSScheduler` & `environment.py::fcfs_scheduler`. Deterministically assigns incoming tasks to the earliest eligible GPU in index order. | **Available & Evaluated** |
-| `round_robin` | **Round Robin** | `schedulers/traditional.py::RoundRobinScheduler` & `environment.py::round_robin_scheduler`. Cycles a sequential pointer across eligible GPUs, skipping crashed, in-cooldown, or over-capacity GPUs. | **Available & Evaluated** |
-| `least_loaded` | **Least Loaded** | `schedulers/traditional.py::LeastLoadedScheduler` & `environment.py::least_loaded_scheduler`. Selects the eligible GPU with the minimum weighted sum of queue length, running tasks, and memory pressure. | **Available & Evaluated** |
-| `rl` | **Single-Agent RL** | `agent.py::RLAgent` & `environment.py::rl_scheduler`. Centralized Q-learning agent receiving an aggregated 16-dimensional cluster state vector and outputting discrete GPU index actions. | **Available & Evaluated** |
-| `marl` | **Standard MARL (Risk-Blind)** | `marl_agent.py::MARLManager` (configured with `risk_penalty=0.0` and `efc_penalty=0.0`). Decentralized cooperative bidding driven purely by learned Q-values and physical performance headroom. | **Available & Evaluated** |
-| `risk_aware_marl` | **Risk-Aware MARL** | `marl_agent.py::MARLManager` & `environment.py::marl_scheduler`. Full production multi-agent system combining Q-values, performance headroom, active risk penalties (`0.25 × risk_score`), and Expected Failure Cost (`0.20 × EFC`). | **Available & Evaluated** |
+| `fcfs` | **First-Come, First-Served** | `schedulers/traditional.py::FCFSScheduler` & `simulation/environment.py::fcfs_scheduler`. Deterministically assigns incoming tasks to the earliest eligible GPU in index order. | **Available & Evaluated** |
+| `round_robin` | **Round Robin** | `schedulers/traditional.py::RoundRobinScheduler` & `simulation/environment.py::round_robin_scheduler`. Cycles a sequential pointer across eligible GPUs, skipping crashed, in-cooldown, or over-capacity GPUs. | **Available & Evaluated** |
+| `least_loaded` | **Least Loaded** | `schedulers/traditional.py::LeastLoadedScheduler` & `simulation/environment.py::least_loaded_scheduler`. Selects the eligible GPU with the minimum weighted sum of queue length, running tasks, and memory pressure. | **Available & Evaluated** |
+| `rl` | **Single-Agent RL** | `schedulers/agent.py::RLAgent` & `simulation/environment.py::rl_scheduler`. Centralized Q-learning agent receiving an aggregated 16-dimensional cluster state vector and outputting discrete GPU index actions. | **Available & Evaluated** |
+| `marl` | **Standard MARL (Risk-Blind)** | `schedulers/marl_agent.py::MARLManager` (configured with `risk_penalty=0.0` and `efc_penalty=0.0`). Decentralized cooperative bidding driven purely by learned Q-values and physical performance headroom. | **Available & Evaluated** |
+| `risk_aware_marl` | **Risk-Aware MARL** | `schedulers/marl_agent.py::MARLManager` & `simulation/environment.py::marl_scheduler`. Full production multi-agent system combining Q-values, performance headroom, active risk penalties (`0.25 × risk_score`), and Expected Failure Cost (`0.20 × EFC`). | **Available & Evaluated** |
 
-*Note on RL Implementation:* `agent.py::RLAgent` was verified present in the codebase. All six scheduling strategies were evaluated directly without substitution.
+*Note on RL Implementation:* `schedulers/agent.py::RLAgent` was verified present in the codebase. All six scheduling strategies were evaluated directly without substitution.
 
 ---
 
@@ -122,12 +124,12 @@ $$\text{Bid} = 0.50 \cdot Q + \text{Perf} - w_{\text{risk}} \cdot \text{Risk} - 
 ## 7. Artifact Persistence & Storage Locations
 
 All experiment outputs were written to `benchmarking/results/`:
-- **Experiment Index:** [`benchmarking/results/experiments_index.json`](file:///D:/BMSIT/7th%20sem%20-%20proj/first%20phase%20%281-4%29/gpu-draft--main/gpu-draft--main/benchmarking/results/experiments_index.json)
-- **Six-Algorithm Summary JSON:** [`benchmarking/results/experiment_bench_1792751381_bdd503_summary.json`](file:///D:/BMSIT/7th%20sem%20-%20proj/first%20phase%20%281-4%29/gpu-draft--main/gpu-draft--main/benchmarking/results/experiment_bench_1792751381_bdd503_summary.json)
-- **Per-Run Metrics CSV:** [`benchmarking/results/experiment_bench_1792751381_bdd503_runs.csv`](file:///D:/BMSIT/7th%20sem%20-%20proj/first%20phase%20%281-4%29/gpu-draft--main/gpu-draft--main/benchmarking/results/experiment_bench_1792751381_bdd503_runs.csv)
-- **Per-Task Telemetry CSV:** [`benchmarking/results/experiment_bench_1792751381_bdd503_tasks.csv`](file:///D:/BMSIT/7th%20sem%20-%20proj/first%20phase%20%281-4%29/gpu-draft--main/gpu-draft--main/benchmarking/results/experiment_bench_1792751381_bdd503_tasks.csv)
-- **Ablation Study Summary JSON:** [`benchmarking/results/experiment_ablation_1792751382_157f8a_summary.json`](file:///D:/BMSIT/7th%20sem%20-%20proj/first%20phase%20%281-4%29/gpu-draft--main/gpu-draft--main/benchmarking/results/experiment_ablation_1792751382_157f8a_summary.json)
-- **Ablation Runs CSV:** [`benchmarking/results/experiment_ablation_1792751382_157f8a_runs.csv`](file:///D:/BMSIT/7th%20sem%20-%20proj/first%20phase%20%281-4%29/gpu-draft--main/gpu-draft--main/benchmarking/results/experiment_ablation_1792751382_157f8a_runs.csv)
+- **Experiment Index:** [`benchmarking/results/experiments_index.json`](../../benchmarking/results/experiments_index.json)
+- **Six-Algorithm Summary JSON:** [`benchmarking/results/experiment_bench_1792751381_bdd503_summary.json`](../../benchmarking/results/experiment_bench_1792751381_bdd503_summary.json)
+- **Per-Run Metrics CSV:** [`benchmarking/results/experiment_bench_1792751381_bdd503_runs.csv`](../../benchmarking/results/experiment_bench_1792751381_bdd503_runs.csv)
+- **Per-Task Telemetry CSV:** [`benchmarking/results/experiment_bench_1792751381_bdd503_tasks.csv`](../../benchmarking/results/experiment_bench_1792751381_bdd503_tasks.csv)
+- **Ablation Study Summary JSON:** [`benchmarking/results/experiment_ablation_1792751382_157f8a_summary.json`](../../benchmarking/results/experiment_ablation_1792751382_157f8a_summary.json)
+- **Ablation Runs CSV:** [`benchmarking/results/experiment_ablation_1792751382_157f8a_runs.csv`](../../benchmarking/results/experiment_ablation_1792751382_157f8a_runs.csv)
 
 ---
 
@@ -137,9 +139,9 @@ All experiment outputs were written to `benchmarking/results/`:
    - 15 passed, 0 failed in 3.52s (100% PASS)
 2. **Full Repository Regression Suite (`pytest tests/`):**  
    - **117 passed, 0 failed in 7.34s** across all 14 test modules (100% PASS)
-3. **End-to-End Verification (`python verify_bit7_integration.py`):**  
+3. **End-to-End Verification (`python -m scripts.verify_bit7_integration`):**
    - 10/10 steps passed successfully
-4. **Comprehensive Feature Verification (`python verify_all_features.py`):**  
+4. **Comprehensive Feature Verification (`python -m scripts.verify_all_features`):**
    - All Phases 1–7 verified (PASS)
 5. **Frontend Production Build (`npm run build`):**  
    - Transformed 2399 modules, built production bundle in 4.00s with 0 errors.

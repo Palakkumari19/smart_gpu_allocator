@@ -1,3 +1,5 @@
+> Historical record. For current commands and dependencies see the [project guide](../../README.md). Earlier results and line numbers reflect their original runs.
+
 # BIT 7: Backend API + WebSocket Integration
 ## SmartGPU Allocator / AetherGrid — Real-Time Telemetry & Orchestration
 
@@ -279,7 +281,7 @@ The Bit 7 REST and WebSocket layer strictly preserves the concurrency and capaci
    $$\text{server\_lock} \longrightarrow \text{task\_queue.\_lock} \longrightarrow \text{gpu.\_lock}$$
 2. **Snapshot-then-Broadcast**: State snapshots are computed and serialized under the appropriate lock. WebSocket broadcasts are awaited **strictly after releasing internal locks**, eliminating lock-inversion deadlocks with slow network clients.
 3. **Physical Capacity Invariant**: Normal scheduler admission enforces a hard ceiling of 8.0 GB per physical GPU. `POST /api/tasks` rejects any request where `memory_required > 8.0` with HTTP 400.
-4. **Idempotent Transitions**: Status transitions use atomic CAS operations in `dynamic_queue.py` to prevent duplicate task execution or double completion accounting.
+4. **Idempotent Transitions**: Status transitions use atomic CAS operations in `simulation/dynamic_queue.py` to prevent duplicate task execution or double completion accounting.
 
 ---
 
@@ -334,15 +336,15 @@ python -m pytest tests/test_bit7_backend_websocket.py -v
 - `test_concurrent_rest_reads_under_simulation_step`: **PASS**
 - `test_physical_gpu_capacity_invariant_never_exceeded`: **PASS**
 
-#### End-to-End Live Verification (`verify_bit7_integration.py`)
+#### End-to-End Live Verification (`scripts/verify_bit7_integration.py`)
 ```powershell
-python verify_bit7_integration.py
+python -m scripts.verify_bit7_integration
 # Output: ALL BIT 7 END-TO-END CHECKS PASSED SUCCESSFULLY!
 ```
 
 #### Bit 5 Concurrency Stress Verification
 ```powershell
-python concurrency_stress_test.py --workers 4 --duration 1.5 --scheduler marl
+python -m scripts.concurrency_stress_test --workers 4 --duration 1.5 --scheduler marl
 # Output: 0 Invariant Violations (Zero Violations)
 ```
 

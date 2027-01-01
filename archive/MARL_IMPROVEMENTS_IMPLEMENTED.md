@@ -1,3 +1,5 @@
+> Historical record. For current commands and dependencies see the [project guide](../README.md). Earlier results and line numbers reflect their original runs.
+
 > ⚠️ **SUPERSEDED — DO NOT CITE.**
 > This document contains performance claims that the project's own later runs do **not** reproduce.
 > It is kept only for historical record. For the measured results see **`docs/05_results_and_findings.md`**
@@ -184,9 +186,9 @@ Learning Phase: Steps 20-60 (epsilon 0.5-0.9)
 ## **🚀 Implementation Files Updated**
 
 ### **Modified Files:**
-1. **`marl_agent.py`** - Enhanced reward function and learning parameters
-2. **`test_improved_marl.py`** - Comprehensive testing script
-3. **`marl_improvements_summary.py`** - Clean demonstration script
+1. **`schedulers/marl_agent.py`** - Enhanced reward function and learning parameters
+2. **`scripts/check_improved_marl.py`** - Comprehensive testing script
+3. **`examples/marl_improvements_summary.py`** - Clean demonstration script
 
 ### **Key Changes Made:**
 - **MARLAgent.__init__()**: Added adaptive exploration parameters
@@ -221,7 +223,7 @@ Learning Phase: Steps 20-60 (epsilon 0.5-0.9)
 ### **Test the Improved MARL:**
 ```bash
 cd "d:\BMSIT\6th\major proj\gpu-rl-scheduler-main"
-python marl_improvements_summary.py
+python -m examples.marl_improvements_summary
 ```
 
 ### **Key Metrics to Monitor:**

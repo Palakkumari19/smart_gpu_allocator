@@ -1,3 +1,5 @@
+> Historical record. For current commands and dependencies see the [project guide](../../README.md). Earlier results and line numbers reflect their original runs.
+
 # BIT 6: Risk-Aware RL + Multi-Agent Reinforcement Learning (MARL)
 ## SmartGPU Allocator: Cooperative Risk-Aware MARL Architecture
 
@@ -205,14 +207,14 @@ python -m pytest tests/test_bit6_risk_aware_marl.py -v
 python -m pytest tests/test_concurrency_locks.py -v
 
 # Run High-Contention Concurrency Stress Test CLI
-python -u concurrency_stress_test.py --workers 4 --duration 1.5 --scheduler marl
+python -u -m scripts.concurrency_stress_test --workers 4 --duration 1.5 --scheduler marl
 
 # Run 7-Scenario Scientific Benchmark
-python -u benchmark_risk_aware_marl.py --steps 15 --trials 3
+python -u -m benchmarking.benchmark_risk_aware_marl --steps 15 --trials 3
 
 # Run Full Feature Verification
-$env:PYTHONUTF8=1; python verify_all_features.py
+$env:PYTHONUTF8=1; python -m scripts.verify_all_features
 
 # Run Phase 4 Video Workload Execution Demo
-$env:PYTHONUTF8=1; python phase4_execution_demo.py
+$env:PYTHONUTF8=1; python -m examples.execution
 ```

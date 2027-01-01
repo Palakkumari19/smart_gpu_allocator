@@ -55,7 +55,7 @@ yardstick. If the learning system cannot beat these, it is not worth the complex
 
 ### Step 3 — Build a risk score
 
-`risk_engine.py` turns each GPU's live condition into one number between 0 and 1. Eight signals are
+`simulation/risk_engine.py` turns each GPU's live condition into one number between 0 and 1. Eight signals are
 blended, weighted so that **history counts more than instantaneous readings**: past anomalies (0.25) and
 past task failures (0.20) outweigh current temperature (0.15) and memory pressure (0.10). A GPU above
 0.85 is quarantined — taken out of service entirely.
@@ -103,7 +103,7 @@ Invented workloads can accidentally be shaped to flatter the method. So two genu
 were brought in:
 
 - **BurstGPT** — 1,429,737 real AI inference requests across 61 days (EuroSys '24, CC-BY-4.0).
-- **UCI video transcoding** — 168,286 real video-encoding measurements (CC-BY-4.0).
+- **UCI video transcoding** — 68,784 real video-encoding measurements (CC-BY-4.0).
 
 Real measurements are converted to simulator job sizes by **percentile mapping**, which preserves the
 shape of the real distribution. The trace is split so the learning agents **train on days 0–30 and are

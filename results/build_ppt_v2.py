@@ -25,8 +25,8 @@ from build_ppt import (  # reuse the v1 deck's styling helpers verbatim
 )
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = Path("/Users/palakkumari/Downloads/project_updated.pptx")
-DST = Path("/Users/palakkumari/Downloads/project_updated_v2.pptx")
+SRC = ROOT / "results" / "project_updated.pptx"
+DST = ROOT / "results" / "project_updated_v2.pptx"
 G2 = ROOT / "results" / "graphs" / "v2"
 MET2 = ROOT / "results" / "metrics" / "v2"
 RES = ROOT / "realdata" / "results"

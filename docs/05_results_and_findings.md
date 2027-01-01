@@ -1,3 +1,5 @@
+> Historical record. For current commands and dependencies see the [project guide](../README.md). Earlier results and line numbers reflect their original runs.
+
 # 05 — Results and Findings
 
 > **This document has two parts.** **Part I (§1–§10)** is the original v1 result and is **unchanged**.
@@ -125,7 +127,7 @@ On risk, EFC and crashes, the strongest baseline turned out to be Single-Agent R
 well **because it stopped doing the job**. It completed **6.33 tasks** where everything else completed
 about **19**.
 
-The mechanism is visible in the code. In `gpu.py:179`, temperature rises with queue length:
+The mechanism is visible in the code. In `simulation/gpu.py:179`, temperature rises with queue length:
 
 ```python
 temp_increase = self._randint(1, 4) + len(self.task_queue) // 2
@@ -164,7 +166,7 @@ This stands on its own as an empirical contribution, independent of whether the 
 
 ## 6. Supporting experiments
 
-### 6.1 Seven stress scenarios (`benchmark_risk_aware_marl.py`, 3 seeds each)
+### 6.1 Seven stress scenarios (`benchmarking/benchmark_risk_aware_marl.py`, 3 seeds each)
 
 Completion rate, Risk-Aware MARL vs the three heuristics:
 
@@ -262,7 +264,7 @@ falling. This is exactly why the serious experiment trains on 30 days of real tr
 4. **Learning does not converge from scratch** (§6.4).
 5. **The repository's own documentation overstates the results.** The README claims "36 % improvement
    in learning performance" and "MARL consistently outperforms traditional methods". Today's runs do
-   not reproduce those claims. Worse, `marl_vs_traditional.py` prints
+   not reproduce those claims. Worse, `benchmarking/marl_vs_traditional.py` prints
    *"SUCCESS: MARL has demonstrated superiority"* on the same run where it measured a 60 % win rate
    (3 wins / 2 losses) and printed *"Learning Improvement: NO"* — the concluding text is hardcoded and
    does not depend on the measurements above it. **Use the real-data benchmark, not these scripts, for
@@ -277,7 +279,7 @@ falling. This is exactly why the serious experiment trains on 30 days of real tr
 | Objective | Achieved? | Evidence |
 |---|---|---|
 | Build a GPU scheduling simulator with multiple algorithms | ✅ Yes | 9 algorithms, all run |
-| Implement RL and coordinated MARL | ✅ Yes | `agent.py`, `marl_agent.py`, auction verified |
+| Implement RL and coordinated MARL | ✅ Yes | `schedulers/agent.py`, `schedulers/marl_agent.py`, auction verified |
 | Integrate risk-aware scheduling | ✅ Yes | Risk engine + EFC wired into bidding |
 | Concurrency control / no race conditions | ✅ Yes | 0 violations under stress |
 | Evaluate against benchmarks | ✅ Yes | 360 real-data episodes + 3 benchmark suites |
@@ -303,11 +305,11 @@ of detecting.
 
 | Item | Status | Reason |
 |---|---|---|
-| ~~5 test files + 1 optional test (18 tests)~~ | ✅ **Resolved 31 Oct 2026** | These now collect and pass. The full suite is **181 passed, 0 skipped** (127 original + 54 new v2 tests). **Correction (31 Oct, from a clean-clone test):** the blocker was never resolved by lazy imports - the package `httpx2` is simply installed in this machine's virtualenv, and `starlette.testclient` requires it. A fresh clone with only `requirements.txt` collects **121 of 181** tests. `requirements-dev.txt` now pins `pytest` and `httpx2` so a clean checkout can reach 181. |
+| ~~5 test files + video execution tests (18 tests)~~ | ✅ **Resolved 31 Oct 2026** | These now collect and pass. The full suite is **181 passed, 0 skipped** (127 original + 54 new v2 tests). **Correction (31 Oct, from a clean-clone test):** the blocker was never resolved by lazy imports - the package `httpx2` is simply installed in this machine's virtualenv, and `starlette.testclient` requires it. A fresh clone with only `requirements.txt` collects **121 of 181** tests. `requirements-dev.txt` now pins `pytest` and `httpx2` so a clean checkout can reach 181. |
 | Real GPU execution (`execution/`, PyTorch) | **Not run** | Requires `torch` and a physical NVIDIA GPU; this machine is Apple Silicon |
 | React dashboard | **Not launched** | Requires `npm install`; the FastAPI backend it depends on was verified only through its Python modules |
-| `python main.py` | **Produces no output** | Superseded FastAPI app with no entry point; README mislabels it as the basic demo |
-| `main_marl_demo.py` final section | **Crashes** | Pre-existing `KeyError: 'llm_tasks_generated'`; left unfixed by policy |
+| `python -m backend.legacy_demo` | **Produces no output** | Superseded FastAPI app with no entry point; README mislabels it as the basic demo |
+| `examples/marl.py` final section | **Fixed since the original run** | The demo now reads video profile counts from `workload_stats.task_distribution`. |
 | `quarantine_time` as a discriminating metric | **Uninformative** | Exactly 0.00 in all 360 episodes |
 | ~~Dataset checksums~~ | ✅ **Corrected 31 Oct 2026** | `REAL_DATA_REPORT.md` lists SHA256 values that differ from the files downloaded today from the same URLs — yet every calibration figure reproduced exactly (1,429,737 requests; 25,443 failures; 26.25 % peak). The data is right; **the recorded hashes appear not to have been computed from these files.** Now corrected in `realdata/reports/REAL_DATA_REPORT.md` §2.3, which also records the superseded values. Note the old and new hashes share their first 8 and 7 hex digits — impossible by chance between different files, indicating the recorded strings were built from a real hash's prefix rather than computed. |
 | Ablation explanation (§6.3) | **Unverified** | The proposed mechanism is interpretation; the confirming experiment was not run |

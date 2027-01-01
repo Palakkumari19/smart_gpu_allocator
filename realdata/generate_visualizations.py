@@ -18,14 +18,6 @@ from realdata.config import (
 # Target output directories
 FIGURES_DIR = REPORTS_DIR / "figures"
 FIGURES_DIR.mkdir(parents=True, exist_ok=True)
-ARTIFACT_DIR = Path("/home/bmsit/.gemini/antigravity/brain/3e352e17-fa78-444c-b888-445471b73dc2")
-try:
-    ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
-except OSError:
-    # Original absolute path exists only on the author's Linux machine.
-    # Fall back to the in-repo figures directory so the script is portable.
-    ARTIFACT_DIR = FIGURES_DIR
-
 # Colors and styling
 SCHEDULER_COLORS = {
     "fcfs": "#4A5568",            # Slate
@@ -134,11 +126,9 @@ def plot_fig1_tradeoff(df_w, df_o):
     plt.tight_layout()
 
     out_p1 = FIGURES_DIR / "fig1_risk_vs_throughput.png"
-    out_p2 = ARTIFACT_DIR / "fig1_risk_vs_throughput.png"
     plt.savefig(out_p1, dpi=300)
-    plt.savefig(out_p2, dpi=300)
     plt.close()
-    print(f"Saved Figure 1 to {out_p1} and {out_p2}")
+    print(f"Saved Figure 1 to {out_p1}")
 
 
 def plot_fig2_grouped_metrics(df_w, df_o):
@@ -178,11 +168,9 @@ def plot_fig2_grouped_metrics(df_w, df_o):
     plt.tight_layout()
 
     out_p1 = FIGURES_DIR / "fig2_metrics_comparison.png"
-    out_p2 = ARTIFACT_DIR / "fig2_metrics_comparison.png"
     plt.savefig(out_p1, dpi=300)
-    plt.savefig(out_p2, dpi=300)
     plt.close()
-    print(f"Saved Figure 2 to {out_p1} and {out_p2}")
+    print(f"Saved Figure 2 to {out_p1}")
 
 
 def plot_fig3_hazard_curve():
@@ -236,11 +224,9 @@ def plot_fig3_hazard_curve():
     plt.tight_layout()
 
     out_p1 = FIGURES_DIR / "fig3_hazard_curves.png"
-    out_p2 = ARTIFACT_DIR / "fig3_hazard_curves.png"
     plt.savefig(out_p1, dpi=300)
-    plt.savefig(out_p2, dpi=300)
     plt.close()
-    print(f"Saved Figure 3 to {out_p1} and {out_p2}")
+    print(f"Saved Figure 3 to {out_p1}")
 
 
 def plot_fig4_load_sensitivity(df_w, df_o):
@@ -282,11 +268,9 @@ def plot_fig4_load_sensitivity(df_w, df_o):
     plt.tight_layout()
 
     out_p1 = FIGURES_DIR / "fig4_load_sensitivity.png"
-    out_p2 = ARTIFACT_DIR / "fig4_load_sensitivity.png"
     plt.savefig(out_p1, dpi=300)
-    plt.savefig(out_p2, dpi=300)
     plt.close()
-    print(f"Saved Figure 4 to {out_p1} and {out_p2}")
+    print(f"Saved Figure 4 to {out_p1}")
 
 
 if __name__ == "__main__":

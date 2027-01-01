@@ -1,3 +1,5 @@
+> Historical record. For current commands and dependencies see the [project guide](../README.md). Earlier results and line numbers reflect their original runs.
+
 > ⚠️ **SUPERSEDED — DO NOT CITE.**
 > This document contains performance claims that the project's own later runs do **not** reproduce.
 > It is kept only for historical record. For the measured results see **`docs/05_results_and_findings.md`**

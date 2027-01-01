@@ -105,7 +105,7 @@ decisions (97 of 257). Not inert — just not producing the outcome we predicted
 ### g. One scenario where it won
 Under **concurrent arrivals**, Risk-Aware MARL completed **96.7% ± 1.2** of jobs vs Least Loaded
 **92.5% ± 2.0**, FCFS **91.7% ± 5.1**, Round Robin **90.0% ± 2.0**. From
-`benchmark_risk_aware_marl.py`, which uses its own workload generator and is **not affected by the 30×
+`benchmarking/benchmark_risk_aware_marl.py`, which uses its own workload generator and is **not affected by the 30×
 bug**. Caveats: **3 seeds, no confidence intervals**; the other six scenarios were ties.
 *(`results/metrics/07_seven_scenario_completion.csv`)*
 
