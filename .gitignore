@@ -52,3 +52,13 @@ secrets.json
 htmlcov/
 .coverage
 *.egg-info/
+
+/INTERVIEW_PREP.md
+*.tmp
+*.swp
+*.pkl
+*.prof
+/build/
+/dist/
+/results/*.pptx
+*.log
