@@ -6,6 +6,7 @@ capacity invariant verification, and metrics aggregation.
 """
 
 from copy import deepcopy
+import logging
 import os
 import time
 import uuid
@@ -18,6 +19,8 @@ from .workload_generator import WorkloadGenerator
 from .scheduler_adapters import get_scheduler_adapter
 from .metrics import MetricsCalculator, RunMetrics, BenchmarkSummary
 from .results_store import ResultsStore
+
+logger = logging.getLogger(__name__)
 
 
 class BenchmarkRunner:
@@ -161,8 +164,8 @@ class BenchmarkRunner:
                 "artifacts": saved_paths,
             }
 
-        except Exception as e:
-            self.current_progress.update({"status": "failed", "error": str(e)})
+        except Exception:
+            self.current_progress.update({"status": "failed", "error": "Benchmark failed"})
             raise
         finally:
             self.is_running = False
@@ -200,7 +203,6 @@ class BenchmarkRunner:
         env.attach_workload_trace(cloned_trace)
 
         capacity_violations = 0
-        scheduler_exceptions = 0
         step_count = 0
         start_time = time.perf_counter()
 
@@ -210,19 +212,15 @@ class BenchmarkRunner:
             try:
                 env.step()
             except Exception:
-                scheduler_exceptions += 1
+                logger.error("Simulation failed in %s at step %d", run_id, step_count)
+                raise
 
             # Check strict physical GPU capacity invariant (8.0 GB per GPU)
             for gpu in env.gpus:
                 if round(float(gpu.current_memory), 2) > 8.00:
                     capacity_violations += 1
 
-            # Termination condition: no more incoming trace, no queued tasks, no running tasks
-            queued_cnt = len(env.task_queue.get_tasks_by_status(env.task_queue.status_enum.QUEUED if hasattr(env.task_queue, "status_enum") else "QUEUED"))
-            running_cnt = sum(gpu.get_running_tasks_count() for gpu in env.gpus)
-            trace_exhausted = (env.time_step >= len(cloned_trace))
-
-            if trace_exhausted and queued_cnt == 0 and running_cnt == 0:
+            if env.time_step >= len(cloned_trace) and not env.has_pending_work():
                 break
 
         elapsed_sec = time.perf_counter() - start_time
@@ -238,7 +236,6 @@ class BenchmarkRunner:
             elapsed_seconds=elapsed_sec,
             step_count=step_count,
             capacity_violations=capacity_violations,
-            scheduler_exceptions=scheduler_exceptions,
         )
 
         # Collect per-task records

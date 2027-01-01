@@ -4,7 +4,10 @@ Manages export of benchmark experiments to structured CSV and JSON files in benc
 Guarantees non-destructive persistence with unique experiment IDs.
 """
 
+from contextlib import contextmanager
 import csv
+import logging
+import tempfile
 import json
 import os
 import threading
@@ -15,6 +18,29 @@ from .metrics import RunMetrics, BenchmarkSummary
 
 
 RESULTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
+
+
+logger = logging.getLogger(__name__)
+
+
+@contextmanager
+def _atomic_output(path):
+    """Replace one artifact only after the new content has been flushed."""
+    stream = tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", newline="", dir=os.path.dirname(path),
+        suffix=".tmp", delete=False,
+    )
+    try:
+        with stream:
+            yield stream
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(stream.name, path)
+    finally:
+        try:
+            os.unlink(stream.name)
+        except FileNotFoundError:
+            pass
 
 
 class ResultsStore:
@@ -37,6 +63,7 @@ class ResultsStore:
     ) -> Dict[str, str]:
         """Save a complete benchmark experiment to JSON and CSV artifacts."""
         with self._lock:
+            index_data = self.list_experiments()
             timestamp = datetime.now(timezone.utc).isoformat()
 
             # 1. Save Summary JSON
@@ -49,7 +76,7 @@ class ResultsStore:
                 "ablations": ablations or {},
                 "total_runs": len(runs),
             }
-            with open(summary_path, "w", encoding="utf-8") as f:
+            with _atomic_output(summary_path) as f:
                 json.dump(payload, f, indent=2)
 
             # 2. Save Runs CSV
@@ -57,7 +84,7 @@ class ResultsStore:
             if runs:
                 run_dicts = [r.to_dict() for r in runs]
                 headers = list(run_dicts[0].keys())
-                with open(runs_csv_path, "w", newline="", encoding="utf-8") as f:
+                with _atomic_output(runs_csv_path) as f:
                     writer = csv.DictWriter(f, fieldnames=headers)
                     writer.writeheader()
                     writer.writerows(run_dicts)
@@ -66,13 +93,13 @@ class ResultsStore:
             tasks_csv_path = os.path.join(self.output_dir, f"experiment_{experiment_id}_tasks.csv")
             if task_records:
                 task_headers = list(task_records[0].keys())
-                with open(tasks_csv_path, "w", newline="", encoding="utf-8") as f:
+                with _atomic_output(tasks_csv_path) as f:
                     writer = csv.DictWriter(f, fieldnames=task_headers)
                     writer.writeheader()
                     writer.writerows(task_records)
 
             # 4. Update Index JSON
-            self._update_index(experiment_id, timestamp, config, len(runs), summary_path)
+            self._update_index(index_data, experiment_id, timestamp, config, len(runs), summary_path)
 
             return {
                 "summary_json": summary_path,
@@ -80,16 +107,8 @@ class ResultsStore:
                 "tasks_csv": tasks_csv_path if task_records else "",
             }
 
-    def _update_index(self, experiment_id: str, timestamp: str, config: Dict[str, Any], total_runs: int, summary_path: str):
+    def _update_index(self, index_data, experiment_id: str, timestamp: str, config: Dict[str, Any], total_runs: int, summary_path: str):
         """Append or update the experiment index."""
-        index_data = []
-        if os.path.exists(self.index_file):
-            try:
-                with open(self.index_file, "r", encoding="utf-8") as f:
-                    index_data = json.load(f)
-            except Exception:
-                index_data = []
-
         # Remove existing if same ID
         index_data = [item for item in index_data if item.get("experiment_id") != experiment_id]
 
@@ -104,18 +123,25 @@ class ResultsStore:
             "summary_file": os.path.basename(summary_path),
         })
 
-        with open(self.index_file, "w", encoding="utf-8") as f:
+        with _atomic_output(self.index_file) as f:
             json.dump(index_data, f, indent=2)
 
     def list_experiments(self) -> List[Dict[str, Any]]:
         """List all indexed experiments."""
-        if not os.path.exists(self.index_file):
-            return []
         try:
             with open(self.index_file, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
+                rows = json.load(f)
+            if not isinstance(rows, list) or any(
+                not isinstance(row, dict) or not isinstance(row.get("experiment_id"), str)
+                for row in rows
+            ):
+                raise ValueError("Invalid experiment index structure")
+            return rows
+        except FileNotFoundError:
             return []
+        except (ValueError, OSError):
+            logger.error("Cannot read experiment index. Existing data left intact.")
+            raise
 
     def load_experiment(self, experiment_id: str) -> Optional[Dict[str, Any]]:
         """Load experiment summary by experiment_id."""
@@ -125,5 +151,6 @@ class ResultsStore:
         try:
             with open(path, "r", encoding="utf-8") as f:
                 return json.load(f)
-        except Exception:
-            return None
+        except (ValueError, OSError):
+            logger.error("Cannot read experiment summary")
+            raise

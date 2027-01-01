@@ -827,6 +827,13 @@ class GPUEnvironment:
     # STEP FUNCTION
     # -----------------------
 
+    def has_pending_work(self) -> bool:
+        """Include work waiting for placement, device warmup or recovery."""
+        return bool(self.task_queue.get_tasks_by_status(TaskStatus.QUEUED)) or any(
+            gpu.task_queue or gpu.running_tasks or gpu.preempted_tasks
+            for gpu in self.gpus
+        )
+
     def step(self):
         """Execute one simulation step (thread-safe: guarded by self._step_lock)."""
         with self._step_lock:

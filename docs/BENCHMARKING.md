@@ -8,3 +8,11 @@ The benchmark and ablation runners export one row per run and summarize repetiti
 - **Jain's fairness index** uses completed counts across GPUs. Equal nonzero counts yield 1, while a single active device in a four-device cluster yields 0.25. For backward compatibility an idle cluster also reports 1. Always check completion counts before interpreting this value.
 
 The round-robin regression checks bounded service for eligible devices, including one rejoining after a crash. This does not guarantee a latency bound for every task.
+
+## Incomplete experiments
+
+A failed simulation step stops the synthetic run and logs its run ID and step. Earlier versions counted exceptions and continued. A malformed index now stops a save before writing artifacts. Preserve the damaged file and verify the summaries against a known backup before restoring it.
+
+The store replaces individual files atomically and publishes the index last. An interrupted run can leave unindexed artifacts. This is not a multi-file transaction. Use a single writer per result directory.
+
+Both runners now wait for placement queues, device queues, running tasks and paused work to drain after the last arrival, subject to the step limit. Previously, a final task could be omitted during device warmup. This can change completion counts and makespan for new runs. The single-task regression completes at step two after one warmup step.
