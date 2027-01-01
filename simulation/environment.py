@@ -904,7 +904,10 @@ class GPUEnvironment:
                         gpu.process_tasks()
                         for task in gpu.running_tasks:
                             self.task_queue.start_task(task.id)
-                        active_ids = {task.id for task in gpu.task_queue + gpu.running_tasks}
+                        # Thermal preemption holds the reservation through cooldown.
+                        active_ids = {
+                            task.id for task in gpu.task_queue + gpu.running_tasks + gpu.preempted_tasks
+                        }
                         completed_now = []
                         for task_id, gpu_id in list(self.task_queue.task_to_gpu.items()):
                             if gpu_id != gpu.id or task_id in active_ids or task_id in failed_task_ids:

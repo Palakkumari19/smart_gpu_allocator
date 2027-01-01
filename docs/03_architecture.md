@@ -240,3 +240,9 @@ reframing the result.
 
 A rendered copy of the architecture diagram is saved at
 `results/graphs/00_architecture.png` for use in slides.
+
+## Recovery behavior from January 2027
+
+An interrupted task keeps its memory reservation and completed steps during cooldown. A task already waiting in the queue stays there. Recovery returns every other paused task to the queue once, including the third parallel slot. The environment counts paused tasks as active until they actually finish.
+
+Earlier code could queue a paused task twice or leave the third task suspended. This fix can change new runs involving thermal failures. Use the original October revision for exact historical replay. Saved results and the scheduler ranking rules remain unchanged.

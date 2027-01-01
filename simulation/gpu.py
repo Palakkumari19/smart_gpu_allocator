@@ -79,12 +79,20 @@ class GPU:
         with self._lock:
             self._enter_crash()
 
+    def _resume_preempted(self):
+        """Restore reservations exactly once while holding the device lock."""
+        for task in self.preempted_tasks:
+            if task not in self.task_queue and task not in self.running_tasks:
+                self.task_queue.append(task)
+        self.preempted_tasks.clear()
+
     def recover(self):
         """Thread-safe public method to recover GPU from crash."""
         with self._lock:
             self.crashed = False
             self.crash_cooldown_timer = 0
             self.temperature = max(30.0, self.temperature - 20.0)
+            self._resume_preempted()
             self.record_recovery_event()
 
     def preempt_task(self, task_identifier) -> bool:
@@ -201,12 +209,7 @@ class GPU:
                     self.current_memory = max(0.0, min(self.memory_capacity, self.current_memory))
                     self.memory_fragments = []  # Defragmentation
                     self.record_recovery_event()  # Phase 3: Record recovery
-                    # Resume preempted tasks
-                    if self.high_realism_mode and self.preempted_tasks:
-                        resume_count = min(2, len(self.preempted_tasks))  # Resume up to 2 tasks
-                        for _ in range(resume_count):
-                            task = self.preempted_tasks.pop(0)
-                            self.task_queue.append(task)
+                    self._resume_preempted()
                 return
                 
             # Handle warm-up delay
