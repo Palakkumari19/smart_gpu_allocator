@@ -105,6 +105,8 @@ The scheduler proposes a placement. The GPU checks capacity and health again bef
 
 ## Testing and reproducibility
 
+See [Reading synthetic benchmark results](docs/BENCHMARKING.md) for latency units, unfinished tasks and GPU fairness.
+
 Install the development dependencies in the same virtual environment. They include PyTorch for video execution tests.
 
 ```bash
