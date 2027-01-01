@@ -184,7 +184,7 @@ export default function ResearchBenchmarking() {
               <FlaskConical className="w-5 h-5 text-indigo-400" />
             </div>
             <h2 className="text-lg font-black tracking-tight text-white uppercase">
-              Phase 9: Research Metrics & Empirical Benchmarking Suite
+              Research benchmarks
             </h2>
             <span className="text-[10px] bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-mono font-bold px-2.5 py-0.5 rounded-full shadow-md shadow-indigo-500/20">
               6 SCHEDULERS & ABLATIONS
@@ -326,10 +326,10 @@ export default function ResearchBenchmarking() {
       {/* Sub-Navigation Tabs */}
       <div className="flex items-center gap-2 border-b border-white/10 pb-2 text-xs font-mono">
         {[
-          ['comparison', '📊 6-Scheduler Comparison'],
-          ['ablations', '🔬 Ablation Study'],
-          ['statistical', '📈 95% Confidence Intervals'],
-          ['history', '🗂️ Exported Experiments Index'],
+          ['comparison', ' 6-Scheduler Comparison'],
+          ['ablations', ' Ablation Study'],
+          ['statistical', ' 95% Confidence Intervals'],
+          ['history', ' Exported Experiments Index'],
         ].map(([key, label]) => (
           <button
             key={key}

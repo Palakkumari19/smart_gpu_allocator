@@ -76,7 +76,6 @@ export default function ExecutionVisualizer({
       {/* Title & Execution Overview */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-white/10 pb-3">
         <div className="flex items-center gap-2">
-          <span className="text-cyan-400 text-lg">⚡</span>
           <div>
             <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider">
               Real-Time Task Execution Monitoring & Timeline

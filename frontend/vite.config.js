@@ -8,6 +8,7 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '^/(start|step|pause|reset|set-scheduler|analyze-video|video-preview|dashboard-state)(/|$)': 'http://127.0.0.1:8000',
+      '/console-api': { target: 'http://127.0.0.1:8000', ws: true },
       '/api': {
         target: 'http://127.0.0.1:8000',
         changeOrigin: true,

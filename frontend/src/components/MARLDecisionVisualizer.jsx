@@ -19,7 +19,6 @@ export default function MARLDecisionVisualizer({
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-white/10 pb-3">
         <div className="flex items-center gap-2">
-          <span className="text-emerald-400 text-lg">🧠</span>
           <div>
             <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider">
               MARL Cooperative Decision & Candidate Bidding Decomposition
@@ -166,7 +165,7 @@ export default function MARLDecisionVisualizer({
                     >
                       <td className="p-2 flex items-center gap-1.5">
                         <span>{c.label}</span>
-                        {c.isSelected && <span className="text-emerald-400 text-[10px]">✓</span>}
+                        {c.isSelected && <span className="text-emerald-400 text-[10px]">Selected</span>}
                       </td>
                       <td className="p-2">
                         <span className={`text-[9px] px-1.5 py-0.5 rounded ${

@@ -89,10 +89,10 @@ export default function Bit8Dashboard({
         const dest = res.decision?.selected_gpu || (res.decision?.selected_gpu_index !== undefined ? `GPU ${res.decision.selected_gpu_index + 1}` : 'In Queue');
         setSubmissionFeedback({
           type: 'success',
-          msg: `✓ Ingested ${res.task_id} (${prof.memory} GB) ➔ ${dest} [${res.status || 'SCHEDULED'}]`,
+          msg: ` Ingested ${res.task_id} (${prof.memory} GB)  ${dest} [${res.status || 'SCHEDULED'}]`,
         });
       } else {
-        setSubmissionFeedback({ type: 'success', msg: `✓ Task submitted to scheduler` });
+        setSubmissionFeedback({ type: 'success', msg: ` Task submitted to scheduler` });
       }
     } catch (err) {
       setSubmissionFeedback({ type: 'error', msg: `Failed: ${err.message || 'Submission error'}` });
@@ -108,12 +108,12 @@ export default function Bit8Dashboard({
       <div className="glass-panel p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border border-cyan-500/30 shadow-[0_0_30px_rgba(6,182,212,0.1)]">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xl">🌟</span>
+
             <h2 className="text-base sm:text-lg font-black tracking-tight text-white uppercase">
-              Phase 8: Frontend Dashboard & Dynamic Visualization Suite
+              Local simulation
             </h2>
             <span className="text-[10px] bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-mono font-bold px-2.5 py-0.5 rounded-full shadow-md shadow-cyan-500/20">
-              5 DYNAMIC FEATURES ACTIVE
+              SHARED SESSION
             </span>
           </div>
           <p className="text-xs text-slate-400 font-medium mt-0.5">
@@ -124,12 +124,12 @@ export default function Bit8Dashboard({
         {/* Feature Sub-Navigation */}
         <div className="flex items-center gap-1.5 flex-wrap text-xs font-mono">
           {[
-            ['ALL', '🌟 All 5 Features'],
-            ['GPU', '🖥️ GPU Dashboard'],
-            ['TASK', '🔄 Task Graphs'],
-            ['RISK', '🛡️ Risk Engine'],
-            ['MARL', '🧠 MARL Decisions'],
-            ['EXEC', '⚡ Execution Monitor'],
+            ['ALL', ' All 5 Features'],
+            ['GPU', ' GPU Dashboard'],
+            ['TASK', ' Task Graphs'],
+            ['RISK', ' Risk Engine'],
+            ['MARL', ' MARL Decisions'],
+            ['EXEC', ' Execution Monitor'],
           ].map(([key, label]) => (
             <button
               key={key}
@@ -204,7 +204,7 @@ export default function Bit8Dashboard({
                 className="bg-slate-900 hover:bg-slate-800 border border-white/10 text-slate-300 font-medium px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-1 transition-all"
                 title="Fetch latest REST snapshot"
               >
-                <span>🔄</span> Sync
+                 Sync
               </button>
             )}
           </div>
@@ -236,7 +236,7 @@ export default function Bit8Dashboard({
               disabled={isSubmitting}
               className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 disabled:opacity-50 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs font-mono transition-all shadow-md shadow-cyan-600/30 flex items-center gap-1.5"
             >
-              <span>{isSubmitting ? '⏳' : '⚡'}</span>
+
               <span>{isSubmitting ? 'Scheduling...' : 'Submit Simulated Task'}</span>
             </button>
           </div>
@@ -250,7 +250,7 @@ export default function Bit8Dashboard({
               : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
           }`}>
             <span>{submissionFeedback.msg}</span>
-            <button onClick={() => setSubmissionFeedback(null)} className="text-slate-400 hover:text-white">✕</button>
+            <button onClick={() => setSubmissionFeedback(null)} className="text-slate-400 hover:text-white">Dismiss</button>
           </div>
         )}
       </div>

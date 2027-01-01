@@ -53,7 +53,6 @@ export default function GPUDashboard({
   if (!gpus || gpus.length === 0) {
     return (
       <div className="glass-panel p-6 text-center space-y-2 border border-white/10">
-        <span className="text-3xl">🖥️</span>
         <h4 className="text-sm font-bold text-slate-200">No GPU Telemetry Available</h4>
         <p className="text-xs text-slate-500">
           Waiting for GPU cluster telemetry stream from the backend server...
@@ -67,7 +66,6 @@ export default function GPUDashboard({
       {/* Header bar */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 px-1">
         <div className="flex items-center gap-2">
-          <span className="text-cyan-400 text-base">⚡</span>
           <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider">
             GPU Cluster Real-Time Health & Partition Matrix
           </h3>
@@ -216,12 +214,12 @@ export default function GPUDashboard({
               {/* Quarantined or Cooldown notice */}
               {gpu.is_quarantined && (
                 <div className="text-[10px] font-mono text-purple-300 bg-purple-500/10 border border-purple-500/30 rounded-lg p-1.5 text-center">
-                  🛡️ QUARANTINED: High risk isolation active
+                   QUARANTINED: High risk isolation active
                 </div>
               )}
               {gpu.cooldown > 0 && (
                 <div className="text-[10px] font-mono text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-1.5 text-center">
-                  ❄️ COOLDOWN: {gpu.cooldown}s remaining
+                   COOLDOWN: {gpu.cooldown}s remaining
                 </div>
               )}
             </div>

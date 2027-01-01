@@ -1,3 +1,7 @@
+export const base =
+  import.meta.env.VITE_PUBLIC_DEMO === 'true' ? '' : '/console-api';
+const consoleView =
+  import.meta.env.VITE_PUBLIC_DEMO === 'true' || location.pathname !== '/local';
 class WebSocketService {
   constructor() {
     this.ws = null;
@@ -12,7 +16,7 @@ class WebSocketService {
 
   getWebSocketUrl() {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return `${protocol}//${window.location.host}/ws`;
+    return `${protocol}//${window.location.host}${consoleView ? base : ''}/ws`;
   }
 
   async connect(onMessage, onStatusChange) {
@@ -25,7 +29,11 @@ class WebSocketService {
       this.reconnectTimer = null;
     }
 
-    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
+    if (
+      this.ws &&
+      (this.ws.readyState === WebSocket.OPEN ||
+        this.ws.readyState === WebSocket.CONNECTING)
+    ) {
       return;
     }
 
@@ -36,10 +44,15 @@ class WebSocketService {
     const url = this.getWebSocketUrl();
 
     try {
-      if (import.meta.env.VITE_PUBLIC_DEMO === 'true') {
+      if (consoleView) {
         // StrictMode can mount twice. Share one session bootstrap request.
-        this.bootstrap ??= fetch('/api/session', { method: 'POST', body: '{}',
-          signal: AbortSignal.timeout(15000) }).finally(() => { this.bootstrap = null; });
+        this.bootstrap ??= fetch(base + '/api/session', {
+          method: 'POST',
+          body: '{}',
+          signal: AbortSignal.timeout(15000),
+        }).finally(() => {
+          this.bootstrap = null;
+        });
         const response = await this.bootstrap;
         if (this.isExplicitDisconnect || this.ws) return;
         if (!response.ok) throw new Error('Demo busy');
@@ -63,7 +76,8 @@ class WebSocketService {
       try {
         const payload = JSON.parse(event.data);
         // Handle both Bit 7 typed envelope ({ type, data }) and legacy top-level payload
-        const data = (payload && payload.data) ? { ...payload.data, ...payload } : payload;
+        const data =
+          payload && payload.data ? { ...payload.data, ...payload } : payload;
         if (this.onMessageCallback) {
           this.onMessageCallback(data, payload);
         }
@@ -103,8 +117,15 @@ class WebSocketService {
 
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
-      this.reconnectDelay = Math.min(this.reconnectDelay * this.backoffMultiplier, this.maxReconnectDelay);
-      if (!this.isExplicitDisconnect && this.onMessageCallback && this.onStatusCallback) {
+      this.reconnectDelay = Math.min(
+        this.reconnectDelay * this.backoffMultiplier,
+        this.maxReconnectDelay,
+      );
+      if (
+        !this.isExplicitDisconnect &&
+        this.onMessageCallback &&
+        this.onStatusCallback
+      ) {
         this.connect(this.onMessageCallback, this.onStatusCallback);
       }
     }, delay);

@@ -35,14 +35,14 @@ export default function RiskVisualization({
 
   // Dimensions for 8-factor breakdown
   const factorLabels = {
-    temperature_risk: { label: 'Temperature Risk', weight: '25%', icon: '🌡️' },
-    memory_pressure: { label: 'Memory Pressure', weight: '20%', icon: '💾' },
-    fragmentation_risk: { label: 'Fragmentation Risk', weight: '15%', icon: '🧩' },
-    utilization_risk: { label: 'Utilization Risk', weight: '10%', icon: '⚡' },
-    failure_history: { label: 'Failure History', weight: '15%', icon: '📉' },
-    crash_history: { label: 'Crash History', weight: '10%', icon: '💥' },
-    anomaly_score: { label: 'Anomaly Score', weight: '5%', icon: '🔍' },
-    performance_degradation: { label: 'Degradation', weight: '5%', icon: '⏱️' },
+    temperature_risk: { label: 'Temperature Risk', weight: '15%' },
+    memory_pressure: { label: 'Memory Pressure', weight: '10%' },
+    fragmentation_risk: { label: 'Fragmentation Risk', weight: '5%' },
+    utilization_risk: { label: 'Utilization Risk', weight: '5%' },
+    failure_history: { label: 'Failure History', weight: '20%' },
+    crash_history: { label: 'Crash History', weight: '15%' },
+    anomaly_score: { label: 'Anomaly Score', weight: '25%' },
+    performance_degradation: { label: 'Degradation', weight: '5%' },
   };
 
   const radarData = Object.entries(factorLabels).map(([key, meta]) => {
@@ -61,7 +61,6 @@ export default function RiskVisualization({
       {/* Title & Threshold Legend */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-white/10 pb-3">
         <div className="flex items-center gap-2">
-          <span className="text-amber-400 text-lg">🛡️</span>
           <div>
             <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider">
               Real-Time Hardware Risk & Failure Vulnerability Engine
@@ -235,7 +234,7 @@ export default function RiskVisualization({
               return (
                 <div key={key} className="bg-slate-900/60 p-1.5 rounded-lg border border-white/5 flex flex-col justify-between">
                   <div className="flex justify-between items-center text-slate-400">
-                    <span className="truncate">{meta.icon} {meta.label.split(' ')[0]}</span>
+                    <span className="truncate">{meta.label.split(' ')[0]}</span>
                     <span className="text-[9px] text-slate-500">{meta.weight}</span>
                   </div>
                   <div className="flex justify-between items-center mt-1">
