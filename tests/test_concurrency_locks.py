@@ -21,12 +21,12 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from gpu import GPU
-from dynamic_queue import DynamicTaskQueue, TaskStatus
-from environment import GPUEnvironment
-from marl_agent import MARLManager
-from risk_engine import RiskEngine
-from fault_injection import FaultInjector
+from simulation.gpu import GPU
+from simulation.dynamic_queue import DynamicTaskQueue, TaskStatus
+from simulation.environment import GPUEnvironment
+from schedulers.marl_agent import MARLManager
+from simulation.risk_engine import RiskEngine
+from simulation.fault_injection import FaultInjector
 from workload.task_generator import VideoTask, TaskType, EnhancedTask
 import backend.server as server
 

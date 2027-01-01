@@ -49,7 +49,7 @@ Workload traces are generated from empirical telemetry:
 
 ## 4. Pre-Registered Decision Rules
 
-All comparisons strictly reuse the non-parametric statistical functions from [`evaluation/stats.py`](file:///home/bmsit/Downloads/gpu-draft-main/evaluation/stats.py):
+All comparisons strictly reuse the non-parametric statistical functions from [`evaluation/stats.py`](../evaluation/stats.py):
 - `paired_diff_ci(treatment, baseline, n_boot=2000, seed=0)`
 - `win_rate(treatment, baseline, higher_is_better)`
 - `ci_excludes_zero(low, high)`
@@ -74,7 +74,7 @@ $$\text{Baseline}^*(M) = \begin{cases}
 
 ## 5. Rationale for Excluding Percentage Failure / Rejection Rates
 
-As formally documented in [`realdata/NOTES.md`](file:///home/bmsit/Downloads/gpu-draft-main/realdata/NOTES.md):
+As formally documented in [`realdata/NOTES.md`](NOTES.md):
 1. **Scheduler Queuing Asymmetry**: Traditional schedulers (`fcfs`, `round_robin`, `least_loaded`) queue tasks in internal queues indefinitely rather than emitting immediate HTTP-style task rejections, while specialized queue dropping policies vary across modules.
 2. **Rate Distortion Under Fixed Steps**: Percentage rates can be distorted when denominators vary due to arrival scaling or incomplete trace draining within a fixed horizon.
 3. **Objective Ground-Truth**: Raw crash counts, empirical risk exposure, and completed tasks provide unambiguous, unconfounded physical measurements of reliability.

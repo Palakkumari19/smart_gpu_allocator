@@ -1,0 +1,9 @@
+-r requirements.txt
+pytest
+httpx2
+torch==2.15.0
+ruff
+
+# Optional presentation builders in results/
+python-pptx
+Pillow

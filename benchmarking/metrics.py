@@ -9,6 +9,8 @@ import math
 from typing import List, Dict, Any, Optional
 import numpy as np
 
+from simulation.dynamic_queue import TaskStatus
+
 
 @dataclass
 class RunMetrics:
@@ -43,6 +45,10 @@ class RunMetrics:
     max_risk_exposure: float
     avg_efc: float
     total_efc: float
+    p95_turnaround_sec: Optional[float] = None
+    p99_turnaround_sec: Optional[float] = None
+    turnaround_samples: int = 0
+    unstarted_pending_tasks: int = 0
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -119,6 +125,8 @@ class MetricsCalculator:
         completion_times = []
         waiting_times = []
         turnaround_times = []
+        unstarted = 0
+        pending = {TaskStatus.QUEUED, TaskStatus.SCHEDULED, TaskStatus.WAITING, TaskStatus.RETRY}
 
         all_tasks = env.task_queue.get_all_tasks()
         for task_id, (task, meta) in all_tasks.items():
@@ -128,10 +136,16 @@ class MetricsCalculator:
             if meta.start_time and meta.arrival_time:
                 wait = max(0.0, meta.start_time - meta.arrival_time)
                 waiting_times.append(wait)
-            if meta.completion_time and meta.arrival_time:
+            if meta.start_time is None and meta.status in pending:
+                unstarted += 1
+            if meta.completion_time is not None and meta.arrival_time is not None:
                 turn = max(0.0, meta.completion_time - meta.arrival_time)
                 turnaround_times.append(turn)
 
+        p95, p99 = (
+            np.percentile(turnaround_times, [95, 99]).tolist()
+            if turnaround_times else (None, None)
+        )
         avg_comp = float(np.mean(completion_times)) if completion_times else 0.0
         avg_wait = float(np.mean(waiting_times)) if waiting_times else 0.0
         avg_turn = float(np.mean(turnaround_times)) if turnaround_times else 0.0
@@ -210,6 +224,10 @@ class MetricsCalculator:
             max_risk_exposure=round(max_risk, 4),
             avg_efc=round(avg_efc, 4),
             total_efc=round(total_efc, 4),
+            p95_turnaround_sec=p95,
+            p99_turnaround_sec=p99,
+            turnaround_samples=len(turnaround_times),
+            unstarted_pending_tasks=unstarted,
         )
 
     @staticmethod
@@ -224,7 +242,7 @@ class MetricsCalculator:
                 total_tasks_evaluated=0,
             )
 
-        n = len(runs)
+        repetitions = len(runs)
         seeds = [r.seed for r in runs]
         total_tasks = sum(r.total_tasks for r in runs)
 
@@ -234,6 +252,10 @@ class MetricsCalculator:
             "rejection_rate_pct",
             "throughput_tasks_per_sec",
             "avg_turnaround_time_sec",
+            "p95_turnaround_sec",
+            "p99_turnaround_sec",
+            "turnaround_samples",
+            "unstarted_pending_tasks",
             "avg_waiting_time_sec",
             "avg_completion_time_sec",
             "avg_gpu_utilization_pct",
@@ -251,7 +273,10 @@ class MetricsCalculator:
 
         aggregates = {}
         for key in metric_keys:
-            values = [getattr(r, key, 0.0) for r in runs]
+            values = [value for r in runs if (value := getattr(r, key)) is not None]
+            if not values:
+                continue
+            n = len(values)
             mean_val = float(np.mean(values))
             std_val = float(np.std(values, ddof=1)) if n > 1 else 0.0
 
@@ -273,7 +298,7 @@ class MetricsCalculator:
         return BenchmarkSummary(
             scheduler_id=scheduler_id,
             scheduler_name=scheduler_name,
-            repetitions=n,
+            repetitions=repetitions,
             seeds=seeds,
             total_tasks_evaluated=total_tasks,
             metrics=aggregates,

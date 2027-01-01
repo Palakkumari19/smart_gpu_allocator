@@ -1,7 +1,9 @@
+> Historical record. For current commands and dependencies see the [project guide](../README.md). Earlier results and line numbers reflect their original runs.
+
 # 07 — Where Every Number in the Presentation Came From
 
 Use this to verify the deck before presenting. Every figure quoted on a slide of
-`/Users/palakkumari/Downloads/project_updated.pptx` is listed with the exact file it was read from.
+`results/project_updated.pptx` is listed with the exact file it was read from.
 
 **Nothing in the deck was typed by hand.** `results/build_ppt.py` loads the result files at build time
 and formats the numbers into the slides, so the deck cannot drift from the data.
@@ -34,7 +36,7 @@ and formats the numbers into the slides, so the deck cannot drift from the data.
 |---|---|---|
 | Episodes per regime | 180 | Row count of **WORKLOAD-CSV** |
 | BurstGPT requests | 1,429,737 | **HAZARD-LOG**, "Global sample size" |
-| UCI video records | 168,286 | `realdata/reports/data_profile.md` |
+| UCI video records | 68,784 | `realdata/reports/data_profile.md` |
 | Train / eval split | days 0–30 / 31–61 | `logs/run_realdata_windows.log` |
 | Steps per episode | 120 | **WORKLOAD-JSON**, `eval_steps_per_episode` |
 
@@ -214,7 +216,7 @@ Load presets ρ ∈ {0.6, 0.9, 1.2} come from **WORKLOAD-JSON**, key `load_prese
 | Crashes, risk-aware | 0.90 | **WORKLOAD-CSV**, mean `crash_count` for `risk_aware_marl` |
 | Crashes, risk-blind | 0.97 | **WORKLOAD-CSV**, mean `crash_count` for `marl` |
 | Quarantine never triggered | 0.00 everywhere | `quarantine_time` = 0.0 in all 360 rows across both CSVs |
-| Quarantine threshold | 0.85 | `risk_engine.py`, `QUARANTINE_THRESHOLD` |
+| Quarantine threshold | 0.85 | `simulation/risk_engine.py`, `QUARANTINE_THRESHOLD` |
 
 ---
 
@@ -222,8 +224,8 @@ Load presets ρ ∈ {0.6, 0.9, 1.2} come from **WORKLOAD-JSON**, key `load_prese
 
 | Claim on slide | Source |
 |---|---|
-| Linear temperature formula | `gpu.py` line 179 |
-| Hardcoded 5 % fault gate | `environment.py` line 888 |
+| Linear temperature formula | `simulation/gpu.py` line 179 |
+| Hardcoded 5 % fault gate | `simulation/environment.py` line 888 |
 | 120-step episodes | **WORKLOAD-JSON**, `eval_steps_per_episode` |
 | Quantile mapping compresses range | `realdata/llm_mapper.py`, `realdata/video_mapper.py` |
 | UCI data measured on CPU | `realdata/reports/data_profile.md`; UCI dataset 335 documentation |
@@ -235,7 +237,7 @@ Load presets ρ ∈ {0.6, 0.9, 1.2} come from **WORKLOAD-JSON**, key `load_prese
 
 | Claim on slide | Source |
 |---|---|
-| 9 scheduling algorithms | `schedulers/traditional.py` (6) + `agent.py` (1) + `marl_agent.py` (2 modes) |
+| 9 scheduling algorithms | `schedulers/traditional.py` (6) + `schedulers/agent.py` (1) + `schedulers/marl_agent.py` (2 modes) |
 | Parity, not superiority | **WORKLOAD-CSV** / **OVERLAY-CSV** group means (slide 13) |
 | H1–H3 rejected | **WORKLOAD-JSON** / **OVERLAY-JSON** (slide 17) |
 | 26.25 % hazard curve | **HAZARD-LOG** |
@@ -271,8 +273,82 @@ downloaded today **from the exact URLs in `realdata/config.py`** have different 
 | `BurstGPT_1.csv` | `46fc948011c342f2…` | `46fc9480ef0b748e…` |
 | `transcoding_mesurment.tsv` | `243aa3a758782a20…` | `243aa3a554444a61…` |
 
+**Resolved 31 Oct 2026.** `REAL_DATA_REPORT.md` §2.3 now carries the measured values and keeps the
+superseded ones on the record. Note each pair shares its first 8 and 7 hex digits — impossible by
+chance between two different files, which indicates the recorded strings were built from a real
+hash's prefix rather than computed from a file.
+
 However, **every calibration figure reproduced exactly** — 1,429,737 requests, 25,443 failures,
 26.25 % peak hazard, hour 904 with 263 requests, hour 1236 with 16,902 requests and 62.08 % failures.
 So the data itself is correct; it is the recorded hashes that do not match. If asked, say the datasets
 were re-downloaded and re-verified by reproducing the published statistics, and that the checksums in
 the older report could not be confirmed.
+
+
+---
+
+# Part II — the v2 deck (`project_updated_v2.pptx`)
+
+Built by `results/build_ppt_v2.py`, which opens the v1 deck and inserts 14 new slides. **Every number
+on those slides is read from a result file at build time; none is typed by hand.**
+
+`results/project_updated.pptx` and the original `mp.pptx` are **not modified**.
+
+**Run date for all v2 results: 31 October 2026.** Pre-registration commit: `3a0bcc3`.
+
+## v2 source files
+
+| Short name | Full path |
+|---|---|
+| **V2-WORKLOAD-CSV** | `realdata/results/realdata_v2_runs_workload_20261030_155951.csv` (3,240 rows) |
+| **V2-OVERLAY-CSV** | `realdata/results/realdata_v2_runs_overlay_20261030_155951.csv` (3,240 rows) |
+| **V2-SUMMARY** | `realdata/results/realdata_v2_summary_{workload,overlay}_20261030_155951.json` |
+| **V2-ANALYSIS** | `results/metrics/v2/v2_analysis.json` |
+| **FROZEN** | `results/metrics/v2/frozen_training.json` |
+| **DIAG** | `results/metrics/v2/diagnosis_summary.json`, `d1_*`–`d6_*` |
+| **TUNING-LOG** | `logs/v2_tuning_log.csv` (all 20 configurations) |
+
+## Slide-by-slide
+
+| Slide | Number quoted | Source |
+|---|---|---|
+| 24 Diagnosis | 3,600 vs 120 steps; **30×** over-delivery | `realdata/trace_builder.py:77` vs `:187`; DIAG |
+| 24 | **11.5×–64.5×** capacity; **1.19 %** admitted; **99.28 %** of 65,271 decisions | `d6_offered_load_pressure.csv`, `d1_divergence_summary.json` |
+| 25 Binding constraint | eligible-GPU histogram | `d1_divergence_summary.json` |
+| 26 Load fix | delivered ρ **7.98 → 1.101**; contested **0.11 % → 21.96 %** | V2-WORKLOAD-CSV, columns `delivered_rho`, `contested_pct` |
+| 27 What changed | **37.74 %** bid divergence | `d1_divergence_summary.json` |
+| 28 Pre-registration | commit `3a0bcc3`; **20** configs; SE **4.19 %**; **6,480** episodes | V2-SUMMARY, TUNING-LOG, FROZEN, row counts |
+| 29 Primary test | **0.003095** vs **0.002666**; **6 / 60** wins | V2-WORKLOAD-CSV, `risk_per_completed_task`, recomputed in `build_ppt_v2.load_facts()` |
+| 30 Mean vs peak | mean **0.1916**, peak **0.5217** | V2-WORKLOAD-CSV, condition `v2`, ρ = 1.1 |
+| 31 Pareto | completed vs mean risk, all loads | V2-WORKLOAD-CSV |
+| 32 Quarantine | **0** of 3,240 at 0.85; **47.3 % / 68.3 %** at 0.60 | V2-WORKLOAD-CSV + V2-OVERLAY-CSV, `quarantine_triggered_at_*` |
+| 33 Which fix mattered | mean risk **0.164 vs 0.163**; crashes **5.90 vs 5.81** | V2-WORKLOAD-CSV grouped by `condition` |
+| 34 Verdicts | win rates **0.67–0.97**; Round Robin **5.95** vs **6.58** | V2-ANALYSIS + paired tests over V2-WORKLOAD-CSV |
+| 35 Results table | all six schedulers at ρ = 1.1 | V2-WORKLOAD-CSV |
+| 37 Comparison | peak **0.5217 vs 0.5492**; EFC **32.70 vs 33.72** | V2-WORKLOAD-CSV |
+| 38 Limitations | **181 passed, 0 skipped**; **11** load tests | `pytest tests/`; `tests/v2/test_load_scale_v2.py` |
+| 39 Conclusion | **26.25 %** burstiness failure rate (from v1) | `realdata/reports/REAL_DATA_REPORT.md` |
+
+## Figures used
+
+| Slide | Image |
+|---|---|
+| 25 | `results/graphs/v2/v2_01_choice_availability.png` |
+| 26 | `results/graphs/v2/v2_07_load_fix_validity.png` |
+| 29 | `results/graphs/v2/v2_08_primary_hypothesis.png` |
+| 30 | `results/graphs/v2/v2_09_mean_vs_peak.png` |
+| 31 | `results/graphs/v2/v2_10_pareto.png` |
+| 32 | `results/graphs/v2/v2_12_quarantine.png` |
+| 33 | `results/graphs/v2/v2_11_v1_vs_v2.png` |
+
+## Two numbers you must not misstate
+
+1. **The primary hypothesis was REJECTED**, and Risk-Aware MARL is *significantly worse*, not tied.
+2. The **peak-risk and EFC wins are exploratory**, from ~72 uncorrected tests. Do not present them as
+   confirmatory. If asked, say roughly 3–4 of those 72 would be expected to pass by chance alone.
+
+## Rebuild the v2 deck
+
+```bash
+cd results && PYTHONPATH=.:.. ../.venv/bin/python build_ppt_v2.py
+```

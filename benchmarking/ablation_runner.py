@@ -5,16 +5,19 @@ contributions of Risk Penalty and Expected Failure Cost (EFC) in MARL scheduling
 """
 
 from copy import deepcopy
+import logging
 import time
 import uuid
 from typing import Dict, Any, List, Optional
 import numpy as np
 
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 from .experiment_config import AblationConfig
 from .workload_generator import WorkloadGenerator
 from .metrics import MetricsCalculator, RunMetrics, BenchmarkSummary
 from .results_store import ResultsStore
+
+logger = logging.getLogger(__name__)
 
 
 class AblationRunner:
@@ -176,7 +179,6 @@ class AblationRunner:
         env.attach_workload_trace(cloned_trace)
 
         capacity_violations = 0
-        exceptions = 0
         step_count = 0
         start_time = time.perf_counter()
 
@@ -185,15 +187,14 @@ class AblationRunner:
             try:
                 env.step()
             except Exception:
-                exceptions += 1
+                logger.error("Simulation failed in %s at step %d", run_id, step_count)
+                raise
 
             for gpu in env.gpus:
                 if round(float(gpu.current_memory), 2) > 8.00:
                     capacity_violations += 1
 
-            queued = len(env.task_queue.get_tasks_by_status(env.task_queue.status_enum.QUEUED if hasattr(env.task_queue, "status_enum") else "QUEUED"))
-            running = sum(gpu.get_running_tasks_count() for gpu in env.gpus)
-            if env.time_step >= len(cloned_trace) and queued == 0 and running == 0:
+            if env.time_step >= len(cloned_trace) and not env.has_pending_work():
                 break
 
         elapsed = time.perf_counter() - start_time
@@ -215,5 +216,4 @@ class AblationRunner:
             elapsed_seconds=elapsed,
             step_count=step_count,
             capacity_violations=capacity_violations,
-            scheduler_exceptions=exceptions,
         )

@@ -24,7 +24,7 @@ import tempfile
 import pytest
 import numpy as np
 
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 from benchmarking.experiment_config import BenchmarkConfig, AblationConfig, Schedulers
 from benchmarking.workload_generator import WorkloadGenerator, TaskStream
 from benchmarking.scheduler_adapters import (

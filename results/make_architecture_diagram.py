@@ -21,7 +21,7 @@ LAYERS = [
     (8.55, 1.15, "1 · WHERE JOBS COME FROM", [
         (0.45, 2.75, "task_generator.py\nsynthetic LLM / image / video", "#BEE3F8", "#1A365D"),
         (3.45, 2.75, "traffic_patterns.py\nlight · heavy · burst · peak", "#BEE3F8", "#1A365D"),
-        (6.45, 3.10, "realdata/trace_builder.py\nREAL traces: BurstGPT 1.43M reqs\n+ UCI video 168k records",
+        (6.45, 3.10, "realdata/trace_builder.py\nREAL traces: BurstGPT 1.43M reqs\n+ UCI video 68.8k records",
          "#9AE6B4", "#1C4532"),
     ]),
     (6.85, 1.15, "2 · WHO DECIDES  (6 schedulers, one shared interface)", [

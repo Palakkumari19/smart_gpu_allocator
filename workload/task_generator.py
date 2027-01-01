@@ -2,7 +2,7 @@ import random
 import threading
 from typing import Optional, Dict, Any, List
 from enum import Enum
-from fault_injection import FailureImpactCalculator
+from simulation.fault_injection import FailureImpactCalculator
 
 class TaskType(Enum):
     LLM = "LLM"
@@ -16,9 +16,10 @@ class VideoProfile(Enum):
     EXTREME = "Extreme"
 
 class TaskGenerator:
-    def __init__(self, seed: Optional[int] = None):
+    def __init__(self, seed: Optional[int] = None, *, rng=None):
         self._lock = threading.RLock()
         self.seed = seed
+        self._rng = rng if rng is not None else random
         # Define video workload characteristics
         self.video_profiles = {
             VideoProfile.LIGHT: {
@@ -123,7 +124,7 @@ class TaskGenerator:
         memory_required = max(1.0, min(7.5, memory_factor * 7.5))
         
         # Add some random variance to memory
-        memory_required += random.uniform(-0.5, 0.5)
+        memory_required += self._rng.uniform(-0.5, 0.5)
         memory_required = max(1.0, min(8.0, round(memory_required, 1)))
 
         # Execution time estimation (scales with total pixels processed)
@@ -131,7 +132,7 @@ class TaskGenerator:
         execution_time = max(1, min(20, int(time_factor * 20)))
         
         # Add some variance to execution time
-        execution_time += random.randint(-1, 2)
+        execution_time += self._rng.randint(-1, 2)
         execution_time = max(1, execution_time)
 
         return memory_required, execution_time, frames
@@ -142,7 +143,7 @@ class TaskGenerator:
         """
         if task_type is None:
             # Random profile selection
-            profile = random.choices(
+            profile = self._rng.choices(
                 list(VideoProfile),
                 weights=list(self.profile_weights.values())
             )[0]
@@ -159,8 +160,8 @@ class TaskGenerator:
         # Get profile characteristics
         prof_data = self.video_profiles[profile]
         
-        fps = random.randint(*prof_data["fps_range"])
-        duration = random.randint(*prof_data["duration_range"])
+        fps = self._rng.randint(*prof_data["fps_range"])
+        duration = self._rng.randint(*prof_data["duration_range"])
         width = prof_data["width"]
         height = prof_data["height"]
         
@@ -168,13 +169,13 @@ class TaskGenerator:
         
         # Pick a random codec and bitrate for flavor
         codecs = ["H.264", "H.265", "AV1", "VP9"]
-        codec = random.choice(codecs)
+        codec = self._rng.choice(codecs)
         
         # Bitrate approximation based on resolution
-        if profile == VideoProfile.LIGHT: bitrate = f"{random.uniform(2.0, 5.0):.1f} Mbps"
-        elif profile == VideoProfile.MEDIUM: bitrate = f"{random.uniform(5.0, 15.0):.1f} Mbps"
-        elif profile == VideoProfile.HEAVY: bitrate = f"{random.uniform(15.0, 30.0):.1f} Mbps"
-        else: bitrate = f"{random.uniform(30.0, 80.0):.1f} Mbps"
+        if profile == VideoProfile.LIGHT: bitrate = f"{self._rng.uniform(2.0, 5.0):.1f} Mbps"
+        elif profile == VideoProfile.MEDIUM: bitrate = f"{self._rng.uniform(5.0, 15.0):.1f} Mbps"
+        elif profile == VideoProfile.HEAVY: bitrate = f"{self._rng.uniform(15.0, 30.0):.1f} Mbps"
+        else: bitrate = f"{self._rng.uniform(30.0, 80.0):.1f} Mbps"
 
         # Create enhanced task object
         task = VideoTask(
@@ -190,7 +191,8 @@ class TaskGenerator:
             workload_severity=prof_data["workload_severity"],
             memory_required=memory_required,
             execution_time=execution_time,
-            description=prof_data["description"]
+            description=prof_data["description"],
+            rng=self._rng,
         )
         
         # Update statistics
@@ -221,7 +223,7 @@ class TaskGenerator:
         }
         
         count_range = intensity_levels.get(intensity, (3, 8))
-        task_count = random.randint(*count_range)
+        task_count = self._rng.randint(*count_range)
         
         return self.generate_batch(task_count)
     
@@ -252,7 +254,7 @@ class VideoTask:
     """
     Video task class with workload-specific properties
     """
-    def __init__(self, profile_name, resolution, width, height, fps, duration, frames, codec, bitrate, workload_severity, memory_required, execution_time, description):
+    def __init__(self, profile_name, resolution, width, height, fps, duration, frames, codec, bitrate, workload_severity, memory_required, execution_time, description, *, rng=random):
         # Basic properties
         self.task_type = "Video"
         self.profile_name = profile_name
@@ -278,7 +280,7 @@ class VideoTask:
         self.original_execution_time = None
         
         # Workload-specific properties
-        self.id = f"video_{random.randint(1000, 9999)}.mp4"
+        self.id = f"video_{rng.randint(1000, 9999)}.mp4"
         self.created_time = None  # Will be set by environment
         
         # Performance characteristics based on task type
@@ -334,8 +336,6 @@ class VideoTask:
         Returns:
             Normalized failure impact score
         """
-        # Import here to avoid circular dependency
-        from fault_injection import FailureImpactCalculator
         calculator = FailureImpactCalculator()
         return calculator.calculate_failure_impact(self)
     
@@ -346,8 +346,6 @@ class VideoTask:
         Returns:
             Restart cost in simulation steps
         """
-        # Import here to avoid circular dependency
-        from fault_injection import FailureImpactCalculator
         calculator = FailureImpactCalculator()
         return calculator.calculate_restart_cost(self)
     
@@ -414,12 +412,10 @@ class EnhancedTask:
         return memory_score + time_score
 
     def get_failure_impact(self) -> float:
-        from fault_injection import FailureImpactCalculator
         calculator = FailureImpactCalculator()
         return calculator.calculate_failure_impact(self)
 
     def get_restart_cost(self) -> float:
-        from fault_injection import FailureImpactCalculator
         calculator = FailureImpactCalculator()
         return calculator.calculate_restart_cost(self)
 

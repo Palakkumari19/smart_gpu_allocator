@@ -18,8 +18,8 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 from backend.server import app, env, _build_full_state
-from task import Task
-from marl_agent import MARLManager
+from simulation.task import Task
+from schedulers.marl_agent import MARLManager
 
 
 @pytest.fixture

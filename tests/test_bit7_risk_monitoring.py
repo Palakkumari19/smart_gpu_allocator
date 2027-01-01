@@ -12,11 +12,11 @@ import copy
 import pytest
 import numpy as np
 
-from environment import GPUEnvironment
-from gpu import GPU
-from marl_agent import MARLAgent, MARLManager, ProbeTask
-from risk_engine import RiskEngine
-from task import Task
+from simulation.environment import GPUEnvironment
+from simulation.gpu import GPU
+from schedulers.marl_agent import MARLAgent, MARLManager, ProbeTask
+from simulation.risk_engine import RiskEngine
+from simulation.task import Task
 from evaluation.workload_trace import generate_workload_trace
 from evaluation.scientific_benchmark import run_episode, collect_run_metrics
 

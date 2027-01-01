@@ -1,5 +1,5 @@
-from gpu import GPU
-from task import Task
+from simulation.gpu import GPU
+from simulation.task import Task
 
 
 def test_crash_recovery_does_not_drive_memory_negative():

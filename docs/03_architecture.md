@@ -21,19 +21,19 @@ flowchart TD
 
     subgraph L2["LAYER 2 — Who decides"]
         B1["schedulers/traditional.py<br/>FCFS · Round Robin · Least Loaded"]
-        B2["agent.py<br/>Single-Agent RL (one brain)"]
-        B3["marl_agent.py<br/>MARL (one agent per GPU, they bid)"]
+        B2["schedulers/agent.py<br/>Single-Agent RL (one brain)"]
+        B3["schedulers/marl_agent.py<br/>MARL (one agent per GPU, they bid)"]
     end
 
     subgraph L3["LAYER 3 — Simulated hardware"]
-        C1["environment.py<br/>the clock + placement transaction"]
-        C2["gpu.py × 4<br/>8 GB · temperature · crash at 85 C"]
-        C3["dynamic_queue.py<br/>job lifecycle + retries"]
+        C1["simulation/environment.py<br/>the clock + placement transaction"]
+        C2["simulation/gpu.py × 4<br/>8 GB · temperature · crash at 85 C"]
+        C3["simulation/dynamic_queue.py<br/>job lifecycle + retries"]
     end
 
     subgraph L4["LAYER 4 — Safety brain"]
-        D1["risk_engine.py<br/>risk score 0..1 · quarantine at 0.85"]
-        D2["fault_injection.py<br/>injects simulated failures"]
+        D1["simulation/risk_engine.py<br/>risk score 0..1 · quarantine at 0.85"]
+        D2["simulation/fault_injection.py<br/>injects simulated failures"]
         D3["Expected Failure Cost<br/>P(fail) x impact x recovery"]
     end
 
@@ -85,7 +85,7 @@ Two completely separate sources feed the same simulator:
 - **Real recorded jobs** (`realdata/trace_builder.py`). Instead of inventing, this replays genuine
   production records. Two public datasets are used:
   - **BurstGPT** — 1,429,737 real AI inference requests recorded over 61 days.
-  - **UCI video transcoding** — 168,286 real video-encoding measurements.
+  - **UCI video transcoding** — 68,784 real video-encoding measurements.
 
   Real token counts and real memory readings are converted into simulator job sizes by
   **percentile mapping**: the smallest 5 % of real jobs become the smallest simulator jobs, the median
@@ -112,20 +112,20 @@ EFC penalty. The highest score takes the job.
 
 ### Layer 3 — The simulated hardware
 
-- **`gpu.py`** — one simulated GPU: 8 GB memory, a temperature that climbs as jobs pile up, memory
+- **`simulation/gpu.py`** — one simulated GPU: 8 GB memory, a temperature that climbs as jobs pile up, memory
   that becomes fragmented over time, a crash at 85 °C, and a cooldown period after a crash during
   which it accepts nothing.
-- **`environment.py`** — the clock. Each step it collects arrivals, asks the scheduler where each job
+- **`simulation/environment.py`** — the clock. Each step it collects arrivals, asks the scheduler where each job
   goes, places it, advances all four GPUs, updates risk, pays out rewards, and records statistics.
-- **`dynamic_queue.py`** — tracks every job through QUEUED → SCHEDULED → RUNNING → COMPLETED / FAILED /
+- **`simulation/dynamic_queue.py`** — tracks every job through QUEUED → SCHEDULED → RUNNING → COMPLETED / FAILED /
   CANCELLED, and handles retries.
 
 ### Layer 4 — The safety brain
 
-- **`risk_engine.py`** blends eight signals into one risk score between 0 and 1. The biggest weights go
+- **`simulation/risk_engine.py`** blends eight signals into one risk score between 0 and 1. The biggest weights go
   to things that have actually gone wrong before — past anomalies (0.25) and past task failures (0.20)
   — rather than to instantaneous readings. A GPU above **0.85** is quarantined.
-- **`fault_injection.py`** deliberately causes failures so the schedulers can be tested against them.
+- **`simulation/fault_injection.py`** deliberately causes failures so the schedulers can be tested against them.
 - **Expected Failure Cost** is the forward-looking part. Risk score says "this GPU looks dangerous";
   EFC says "and putting *this* job there would cost *this much* if it goes wrong".
 
@@ -240,3 +240,9 @@ reframing the result.
 
 A rendered copy of the architecture diagram is saved at
 `results/graphs/00_architecture.png` for use in slides.
+
+## Recovery behavior from January 2027
+
+An interrupted task keeps its memory reservation and completed steps during cooldown. A task already waiting in the queue stays there. Recovery returns every other paused task to the queue once, including the third parallel slot. The environment counts paused tasks as active until they actually finish.
+
+Earlier code could queue a paused task twice or leave the third task suspended. This fix can change new runs involving thermal failures. Use the original October revision for exact historical replay. Saved results and the scheduler ranking rules remain unchanged.

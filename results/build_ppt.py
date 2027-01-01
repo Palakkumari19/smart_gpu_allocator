@@ -20,8 +20,8 @@ from pptx.dml.color import RGBColor
 from pptx.util import Inches, Pt
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = Path("/Users/palakkumari/Downloads/mp.pptx")
-DST = Path("/Users/palakkumari/Downloads/project_updated.pptx")
+SRC = ROOT / "results" / "mp.pptx"
+DST = ROOT / "results" / "project_updated.pptx"
 GRAPHS = ROOT / "results" / "graphs"
 
 TITLE_FONT = "Bookman Old Style"
@@ -334,7 +334,7 @@ def build():
         "Scientific benchmark: 7 stress scenarios × 4 schedulers × 3 seeds.",
         f"Real-data benchmark: {f['rd_episodes']} episodes per regime "
         "(2 time windows × 3 load levels × 5 seeds × 6 schedulers), 120 steps each.",
-        "Real traces: BurstGPT — 1,429,737 LLM requests over 61 days; UCI — 168,286 video records.",
+        "Real traces: BurstGPT — 1,429,737 LLM requests over 61 days; UCI — 68,784 video records.",
         "Split: agents train on days 0–30, are tested on days 31–61 with exploration off (ε = 0).",
     ], Pt(17))
     set_notes(s10, (
@@ -351,9 +351,9 @@ def build():
     # ---------- NEW: Implementation details and tech stack
     add_text_slide(prs, layout, chrome, "IMPLEMENTATION & TECH STACK", [
         "Core: Python 3.14.6, NumPy, Pandas — ~19,000 lines across ~60 modules.",
-        "Simulator: environment.py (clock + transactional placement), gpu.py (×4), dynamic_queue.py.",
-        "Learning: marl_agent.py — per-GPU Q-learning, 16-element discrete state, reward clamped to [−20, +12].",
-        "Safety: risk_engine.py (8-signal risk score), fault_injection.py (injected failures).",
+        "Simulator: simulation/environment.py (clock + transactional placement), simulation/gpu.py (×4), simulation/dynamic_queue.py.",
+        "Learning: schedulers/marl_agent.py — per-GPU Q-learning, 16-element discrete state, reward clamped to [−20, +12].",
+        "Safety: simulation/risk_engine.py (8-signal risk score), simulation/fault_injection.py (injected failures).",
         "Concurrency: reentrant locks with a fixed order (_step_lock → queue → gpu → stats); rollback on failure.",
         "Backend: FastAPI + WebSocket streaming. Frontend: React 19 + Vite + Tailwind + Recharts.",
         "Analysis: Matplotlib figures; bootstrap 95% CIs in evaluation/stats.py.",

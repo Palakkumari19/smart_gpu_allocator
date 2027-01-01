@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from typing import Optional, Dict, Any, List, Union
 from copy import deepcopy
 
-from fault_injection import SeverityLevel, AnomalyResult
+from simulation.fault_injection import SeverityLevel, AnomalyResult
 from realdata.hazard import HazardCurve, HazardCatalog, load_hazard_curves
 
 

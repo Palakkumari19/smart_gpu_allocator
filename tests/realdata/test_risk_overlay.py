@@ -5,8 +5,8 @@ Unit tests for realdata/risk_overlay.py: Empirical hazard overlay and wrapper st
 from copy import deepcopy
 import pytest
 
-from environment import GPUEnvironment
-from fault_injection import SeverityLevel
+from simulation.environment import GPUEnvironment
+from simulation.fault_injection import SeverityLevel
 from workload.task_generator import EnhancedTask, TaskType
 from realdata.hazard import HazardBin, HazardCurve
 from realdata.risk_overlay import (

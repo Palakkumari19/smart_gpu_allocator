@@ -1,3 +1,5 @@
+> Historical record. For current commands and dependencies see the [project guide](../README.md). Earlier results and line numbers reflect their original runs.
+
 # Codebase Reconnaissance Report: Real-Data Risk Evaluation
 
 This document answers the six structural questions regarding existing interfaces in `gpu-draft-main`, citing exact file paths and line numbers. It confirms how the new `realdata/` package can seamlessly build upon existing components in an **ADD-ONLY** fashion with zero modifications to existing code.
@@ -6,7 +8,7 @@ This document answers the six structural questions regarding existing interfaces
 
 ## 1. Exact Constructor & Fields of `EnhancedTask`
 
-- **File**: [`workload/task_generator.py`](file:///home/bmsit/Downloads/gpu-draft-main/workload/task_generator.py#L362-L431)
+- **File**: [`workload/task_generator.py`](../workload/task_generator.py#L362-L431)
 - **Class**: `EnhancedTask` (line 362)
 
 ### Constructor Signature
@@ -59,7 +61,7 @@ def __init__(self, task_type, memory_required, execution_time, description="Work
 
 ## 2. What `GPUEnvironment.attach_workload_trace()` Expects
 
-- **File**: [`environment.py`](file:///home/bmsit/Downloads/gpu-draft-main/environment.py#L342-L344) and [`environment.py`](file:///home/bmsit/Downloads/gpu-draft-main/environment.py#L835-L841)
+- **File**: [`simulation/environment.py`](../simulation/environment.py#L342-L344) and [`simulation/environment.py`](../simulation/environment.py#L835-L841)
 
 ### Definition
 ```python
@@ -100,11 +102,11 @@ def attach_workload_trace(self, steps_of_tasks):
 
 ## 3. GPU Physics: Temperature Rise, Crashes, Risk Inputs, and `gpu.inject_fault()`
 
-- **File**: [`gpu.py`](file:///home/bmsit/Downloads/gpu-draft-main/gpu.py)
-- **Related Files**: [`risk_engine.py`](file:///home/bmsit/Downloads/gpu-draft-main/risk_engine.py), [`fault_injection.py`](file:///home/bmsit/Downloads/gpu-draft-main/fault_injection.py)
+- **File**: [`simulation/gpu.py`](../simulation/gpu.py)
+- **Related Files**: [`simulation/risk_engine.py`](../simulation/risk_engine.py), [`simulation/fault_injection.py`](../simulation/fault_injection.py)
 
 ### Temperature Dynamics
-- **Baseline**: Starts at `self.temperature = 30.0` °C (`gpu.py:16`, reset in line 390).
+- **Baseline**: Starts at `self.temperature = 30.0` °C (`simulation/gpu.py:16`, reset in line 390).
 - **Heating Factors**:
   1. Task Allocation: On `assign_task(task)`:
      ```python
@@ -127,46 +129,46 @@ def attach_workload_trace(self, steps_of_tasks):
 
 ### Crash Conditions
 1. **Thermal Crash**: In `process_tasks()`:
-   If `self.temperature >= self.crash_threshold_temp` (`crash_threshold_temp = 85` °C, line 29), calls `self._enter_crash()`, sets `self.crash_cooldown_timer = 5`, and preempts running tasks (`gpu.py:221-230`).
+   If `self.temperature >= self.crash_threshold_temp` (`crash_threshold_temp = 85` °C, line 29), calls `self._enter_crash()`, sets `self.crash_cooldown_timer = 5`, and preempts running tasks (`simulation/gpu.py:221-230`).
 2. **Memory Overload Crash**: In `assign_task(task)`:
-   If `self.current_memory + task.memory_required > self.memory_capacity * self.memory_overload_factor` (`memory_overload_factor = 1.2`, line 30, meaning > 9.6 GB on an 8 GB GPU), calls `self._enter_crash()` and rejects task (`gpu.py:157-159`).
+   If `self.current_memory + task.memory_required > self.memory_capacity * self.memory_overload_factor` (`memory_overload_factor = 1.2`, line 30, meaning > 9.6 GB on an 8 GB GPU), calls `self._enter_crash()` and rejects task (`simulation/gpu.py:157-159`).
 3. **Injected Crash**: In `gpu.inject_fault()`:
-   If `result.gpu_crashed`, sets `self.crashed = True`, sets `self.crash_cooldown_timer = 5`, and records crash in `risk_engine` (`gpu.py:581-589`).
-4. **Explicit Trigger**: `gpu.crash()` calls `self._enter_crash()` (`gpu.py:78`).
+   If `result.gpu_crashed`, sets `self.crashed = True`, sets `self.crash_cooldown_timer = 5`, and records crash in `risk_engine` (`simulation/gpu.py:581-589`).
+4. **Explicit Trigger**: `gpu.crash()` calls `self._enter_crash()` (`simulation/gpu.py:78`).
 
-In `self._enter_crash()` (`gpu.py:71-75`):
+In `self._enter_crash()` (`simulation/gpu.py:71-75`):
 Increments `self.total_crash_events += 1`, calls `self.record_crash_event()` (which notifies `self.risk_engine.record_crash(self.id)`), and sets `self.crashed = True`.
 
 ### Risk Inputs
-Computed via `gpu.update_risk()` (`gpu.py:451-468`) calling `risk_engine.py`:
-1. `temperature_risk`: Piecewise linear mapping of `gpu.temperature` between `TEMP_SAFE` (65°C), `TEMP_WARNING` (75°C), and `TEMP_CRITICAL` (85°C) (`risk_engine.py:162-169`).
-2. `memory_pressure`: `gpu.get_memory_usage_percentage() / 100.0` (`risk_engine.py:173-174`).
-3. `fragmentation_risk`: `gpu.get_fragmentation_percentage() / 50.0` (`risk_engine.py:178-179`).
-4. `utilization_risk`: `gpu.utilization / 100.0` (`risk_engine.py:183`).
-5. `failure_history`: `reliability_history.failure_rate / 50.0` (`risk_engine.py:198-199`).
-6. `crash_history`: `reliability_history.crash_events / 10.0` (`risk_engine.py:203`).
-7. `anomaly_score`: `reliability_history.anomalies_detected / 5.0` (`risk_engine.py:249`).
-8. `performance_degradation`: `(actual_time - expected_time) / expected_time / 2.0` (`risk_engine.py:226-229`).
+Computed via `gpu.update_risk()` (`simulation/gpu.py:451-468`) calling `simulation/risk_engine.py`:
+1. `temperature_risk`: Piecewise linear mapping of `gpu.temperature` between `TEMP_SAFE` (65°C), `TEMP_WARNING` (75°C), and `TEMP_CRITICAL` (85°C) (`simulation/risk_engine.py:162-169`).
+2. `memory_pressure`: `gpu.get_memory_usage_percentage() / 100.0` (`simulation/risk_engine.py:173-174`).
+3. `fragmentation_risk`: `gpu.get_fragmentation_percentage() / 50.0` (`simulation/risk_engine.py:178-179`).
+4. `utilization_risk`: `gpu.utilization / 100.0` (`simulation/risk_engine.py:183`).
+5. `failure_history`: `reliability_history.failure_rate / 50.0` (`simulation/risk_engine.py:198-199`).
+6. `crash_history`: `reliability_history.crash_events / 10.0` (`simulation/risk_engine.py:203`).
+7. `anomaly_score`: `reliability_history.anomalies_detected / 5.0` (`simulation/risk_engine.py:249`).
+8. `performance_degradation`: `(actual_time - expected_time) / expected_time / 2.0` (`simulation/risk_engine.py:226-229`).
 
-Combined weighted risk score in `risk_engine.py:281-290` determines risk level (`HEALTHY`, `LOW_RISK`, `SUSPICIOUS`, `HIGH_RISK`) and triggers quarantine if `risk_score >= 0.85` (`risk_engine.py:305`).
+Combined weighted risk score in `simulation/risk_engine.py:281-290` determines risk level (`HEALTHY`, `LOW_RISK`, `SUSPICIOUS`, `HIGH_RISK`) and triggers quarantine if `risk_score >= 0.85` (`simulation/risk_engine.py:305`).
 
 ### Signature of `gpu.inject_fault()`
 ```python
 def inject_fault(self, task_id: Optional[str] = None, severity=None) -> AnomalyResult:
 ```
-*(file: `gpu.py`, line 548)*
-Returns an `AnomalyResult` dataclass with fields `occurred`, `anomaly_type`, `severity`, `execution_time_multiplier`, `task_failed`, `gpu_crashed`, and `details` (`fault_injection.py:82-90`).
+*(file: `simulation/gpu.py`, line 548)*
+Returns an `AnomalyResult` dataclass with fields `occurred`, `anomaly_type`, `severity`, `execution_time_multiplier`, `task_failed`, `gpu_crashed`, and `details` (`simulation/fault_injection.py:82-90`).
 
 ---
 
 ## 4. Risk-Related Metric Keys in `env.get_metrics()`
 
-- **File**: [`environment.py:954-1033`](file:///home/bmsit/Downloads/gpu-draft-main/environment.py#L954-L1033)
-- **Risk Engine Metrics**: [`risk_engine.py:460-494`](file:///home/bmsit/Downloads/gpu-draft-main/risk_engine.py#L460-L494)
+- **File**: [`simulation/environment.py:954-1033`](../simulation/environment.py#L954-L1033)
+- **Risk Engine Metrics**: [`simulation/risk_engine.py:460-494`](../simulation/risk_engine.py#L460-L494)
 
 The specific dictionary keys relating to risk, safety, crashes, and quarantine are:
 
-| Metric Key | Source / Calculation | Line in `environment.py` | Description |
+| Metric Key | Source / Calculation | Line in `simulation/environment.py` | Description |
 |---|---|---|---|
 | `"average_gpu_risk"` | `risk_metrics["average_risk"]` | line 1025 | Mean risk score across all GPUs $[0.0, 1.0]$. |
 | `"maximum_gpu_risk"` | `risk_metrics["maximum_risk"]` | line 1026 | Peak risk score across cluster $[0.0, 1.0]$. |
@@ -184,16 +186,16 @@ The specific dictionary keys relating to risk, safety, crashes, and quarantine a
 | `"total_preempted_tasks"`| `sum(g.get_preempted_tasks_count() for g in self.gpus)` | line 967 | Count of currently paused/preempted tasks. |
 | `"failed_assignments"` | `self.failed_assignments` | line 971 | Count of task dispatch failures/rejections. |
 
-Additionally, [`benchmarking/metrics.py:162-180`](file:///home/bmsit/Downloads/gpu-draft-main/benchmarking/metrics.py#L162-L180) maps these into structured `RunMetrics`: `avg_risk_exposure`, `max_risk_exposure`, `avg_efc`, `total_efc`, `cooldown_events`, `quarantine_events`.
+Additionally, [`benchmarking/metrics.py:162-180`](../benchmarking/metrics.py#L162-L180) maps these into structured `RunMetrics`: `avg_risk_exposure`, `max_risk_exposure`, `avg_efc`, `total_efc`, `cooldown_events`, `quarantine_events`.
 
 ---
 
 ## 5. Episode Construction & Execution Pattern in Adapters and Runners
 
 - **Files**:
-  - [`benchmarking/scheduler_adapters.py:23-172`](file:///home/bmsit/Downloads/gpu-draft-main/benchmarking/scheduler_adapters.py#L23-L172)
-  - [`evaluation/scientific_benchmark.py:56-69`](file:///home/bmsit/Downloads/gpu-draft-main/evaluation/scientific_benchmark.py#L56-L69)
-  - [`benchmarking/benchmark_runner.py:180-250`](file:///home/bmsit/Downloads/gpu-draft-main/benchmarking/benchmark_runner.py#L180-L250)
+  - [`benchmarking/scheduler_adapters.py:23-172`](../benchmarking/scheduler_adapters.py#L23-L172)
+  - [`evaluation/scientific_benchmark.py:56-69`](../evaluation/scientific_benchmark.py#L56-L69)
+  - [`benchmarking/benchmark_runner.py:180-250`](../benchmarking/benchmark_runner.py#L180-L250)
 
 Both runners follow an identical, non-invasive execution recipe that a new runner in `realdata/` can mirror:
 
@@ -250,18 +252,18 @@ Both runners follow an identical, non-invasive execution recipe that a new runne
 **YES.**
 
 ### Verification & Rationale:
-1. **Existing Wiring**: In `GPUEnvironment.__init__` (`environment.py:316-325`):
+1. **Existing Wiring**: In `GPUEnvironment.__init__` (`simulation/environment.py:316-325`):
    - Every GPU is already initialized with `gpu.set_risk_engine(self.risk_engine)` (line 317).
    - Every GPU is already initialized with `gpu.set_fault_injector(self.fault_injector)` (line 325).
-2. **Interface Safety**: `gpu.inject_fault()` (`gpu.py:548-592`) is thread-safe and public. It accepts `task_id` (optional) and `severity` (optional).
+2. **Interface Safety**: `gpu.inject_fault()` (`simulation/gpu.py:548-592`) is thread-safe and public. It accepts `task_id` (optional) and `severity` (optional).
 3. **Execution Effects**:
    - Calling `env.gpus[gpu_id].inject_fault(severity=SeverityLevel.HIGH)` directly updates `self.reliability_history.anomalies_detected` and notifies `self.risk_engine.record_anomaly(self.id)`.
-   - If the anomaly includes a crash (`result.gpu_crashed`), it sets `gpu.crashed = True`, starts the 5-step cooldown, and records the crash in the risk engine (`gpu.py:581-589`).
-   - On the next `env.step()`, `gpu.update_risk()` (`gpu.py:451`) incorporates these events, increasing the risk score and potentially triggering quarantine if risk $\ge 0.85$.
+   - If the anomaly includes a crash (`result.gpu_crashed`), it sets `gpu.crashed = True`, starts the 5-step cooldown, and records the crash in the risk engine (`simulation/gpu.py:581-589`).
+   - On the next `env.step()`, `gpu.update_risk()` (`simulation/gpu.py:451`) incorporates these events, increasing the risk score and potentially triggering quarantine if risk $\ge 0.85$.
 4. **Deterministic Control**:
-   - By default, `FaultInjector` has internal probabilistic gating (`SeverityLevel.LOW: 0.05`, `MEDIUM: 0.15`, `HIGH: 0.30`) (`fault_injection.py:101-105`).
-   - An external overlay desiring deterministic faults can simply call `env.fault_injector.set_probability(severity, 1.0)` (`fault_injection.py:147-150`).
-   - Alternatively, for direct hardware crash overlay, the runner can call `env.gpus[gpu_id].crash()` directly (`gpu.py:78`).
+   - By default, `FaultInjector` has internal probabilistic gating (`SeverityLevel.LOW: 0.05`, `MEDIUM: 0.15`, `HIGH: 0.30`) (`simulation/fault_injection.py:101-105`).
+   - An external overlay desiring deterministic faults can simply call `env.fault_injector.set_probability(severity, 1.0)` (`simulation/fault_injection.py:147-150`).
+   - Alternatively, for direct hardware crash overlay, the runner can call `env.gpus[gpu_id].crash()` directly (`simulation/gpu.py:78`).
 
 ---
 
@@ -289,6 +291,6 @@ Both runners follow an identical, non-invasive execution recipe that a new runne
   - `tests/test_scientific_evaluation.py`: 6 passed
   - *(Subtotal core unit tests: **121 passed**)*
   - `tests/test_real_gpu_execution.py`: 6 passed
-  - `test_improved_marl.py`: 2 passed
-  - `test_phase2_fault_system.py`: 7 passed
+  - `scripts/check_improved_marl.py`: 2 passed
+  - `scripts/check_phase2_fault_system.py`: 7 passed
   - **Total**: **136 passed, 0 failed** (10 non-fatal warnings documented in `realdata/NOTES.md`).

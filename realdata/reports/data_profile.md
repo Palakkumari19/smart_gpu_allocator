@@ -104,7 +104,7 @@ The trace exhibits localized burst hours where failure rate spikes dramatically 
 
 ## 5. Integration with AetherGrid Risk Engine
 
-The empirical findings directly inform realistic task generation in [`realdata/`](file:///home/bmsit/Downloads/gpu-draft-main/realdata):
+The empirical findings directly inform realistic task generation in [`realdata/`](..):
 1. **Memory & Duration Distributions**: UCI `umem` and `utime` percentiles map directly into `EnhancedTask.memory_required` (1–8 GB) and `EnhancedTask.execution_time` (simulation steps).
 2. **Burst Arrival Patterns**: BurstGPT hourly percentiles provide real-world arrival rate multipliers across off-peak, steady-state, and extreme burst regimes.
 3. **Empirical Risk Signals**: Real failure spikes (such as Hour 1236 with 62% failure rate) enable calibrated fault overlays via `gpu.inject_fault()` to test how effectively Risk-Aware MARL protects against cascading cluster outages compared to traditional baselines.

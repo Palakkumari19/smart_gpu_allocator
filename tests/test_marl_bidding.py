@@ -1,8 +1,8 @@
 import numpy as np
 
-from gpu import GPU
-from marl_agent import MARLManager
-from task import Task
+from simulation.gpu import GPU
+from schedulers.marl_agent import MARLManager
+from simulation.task import Task
 
 
 def make_gpu(**overrides):

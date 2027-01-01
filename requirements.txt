@@ -4,4 +4,4 @@ pandas
 fastapi
 uvicorn[standard]
 python-multipart
-opencv-python-headless
+opencv-python-headless==5.0.0.93

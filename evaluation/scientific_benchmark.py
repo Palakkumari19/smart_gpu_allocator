@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 
 import numpy as np
 
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 from evaluation.stats import compare_against_baseline, marl_consistency_verdict, mean_std
 from evaluation.workload_trace import generate_workload_trace, trace_task_count
 

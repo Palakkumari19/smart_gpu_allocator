@@ -1,6 +1,6 @@
-from gpu import GPU
-from task import Task
-from marl_agent import MARLManager
+from simulation.gpu import GPU
+from simulation.task import Task
+from schedulers.marl_agent import MARLManager
 
 
 def make_gpu(**overrides):
