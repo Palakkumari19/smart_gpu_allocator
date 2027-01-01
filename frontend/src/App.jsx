@@ -10,14 +10,8 @@ import Bit8Dashboard from './components/Bit8Dashboard';
 import ResearchBenchmarking from './components/ResearchBenchmarking';
 
 // ─── API BASE URL ────────────────────────────────────────────────────────────
-const getApiUrl = () => {
-  if (typeof window === 'undefined') return 'http://localhost:8000';
-  const protocol = window.location.protocol;
-  const host = window.location.hostname || 'localhost';
-  const port = window.location.port !== '8000' ? '8000' : window.location.port;
-  return `${protocol}//${host}:${port}`;
-};
-const API = getApiUrl();
+const API = '';
+const demo = import.meta.env.VITE_PUBLIC_DEMO === 'true';
 
 // ─── COLOR & BADGE HELPERS ──────────────────────────────────────────────────
 const GPU_COLORS = ['#22d3ee', '#a78bfa', '#34d399', '#fb923c'];
@@ -220,6 +214,9 @@ export default function App() {
   const [tasksList, setTasksList] = useState([]);
   const [lastUpdatedTime, setLastUpdatedTime] = useState(() => new Date().toLocaleTimeString());
   const [scheduler, setScheduler] = useState('marl');
+  const [step, setStep] = useState(null);
+  const [notice, setNotice] = useState('');
+  const [results, setResults] = useState([]);
   const [speed, setSpeed] = useState('Medium');
   const [systemStatus, setSystemStatus] = useState('Disconnected');
   const [isRunning, setIsRunning] = useState(false);
@@ -299,10 +296,26 @@ export default function App() {
 
   // ── WebSocket Connection & Event Handler ───────────────────────────────────
   useEffect(() => {
-    fetchInitialSnapshots();
+    if (!demo) fetchInitialSnapshots();
 
     wsService.connect((data, raw) => {
       setLastUpdatedTime(new Date().toLocaleTimeString());
+
+      if (demo) {
+        setStep(data.time_step);
+        setScheduler(data.scheduler);
+        setTasksList(data.tasks);
+        setLogs(data.events);
+        setMarlDecision(data.last_marl_decision?.decision_id ? data.last_marl_decision : null);
+        setDecisionHistory(data.risk_monitoring.recent_decisions);
+        setRiskHistory(data.risk_monitoring.history);
+        setRiskSummary(data.risk_monitoring.summary);
+        setGpus(data.gpus);
+        setMetrics(data.metrics);
+        setIsRunning(data.running);
+        setResults(data.comparisons);
+        return;
+      }
 
       // 0. Real-time task state updates
       if (data.tasks && Array.isArray(data.tasks)) {
@@ -352,7 +365,7 @@ export default function App() {
         setGpus(data.gpus.map(g => ({ ...g, memory: g.memory ?? 0 })));
       }
       // 2. Metrics & Execution status
-      if (data.metrics) setMetrics(data.metrics);
+      if (data.metrics) setMetrics({ ...data.metrics, step: data.time_step });
       if (data.running !== undefined) setIsRunning(data.running);
       if (data.video_queue) setVideoQueue(data.video_queue);
 
@@ -432,6 +445,8 @@ export default function App() {
       }
     }, setSystemStatus);
 
+    if (demo) return () => wsService.disconnect();
+
     // Periodic safety sync (every 5 seconds) to ensure fresh snapshot
     const syncInterval = setInterval(() => {
       fetch(`${API}/api/tasks?limit=50`)
@@ -464,13 +479,18 @@ export default function App() {
   // ── Control Helpers ────────────────────────────────────────────────────────
   const post = async (endpoint, body = {}) => {
     try {
-      await fetch(`${API}${endpoint}`, {
+      setNotice('');
+      const response = await fetch(`${API}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
+      if (!response.ok) {
+        const error = await response.json();
+        setNotice(typeof error.detail === 'string' ? error.detail : 'Command rejected');
+      }
     } catch (err) {
-      console.error('API Error:', err);
+      setNotice('Connection interrupted. Retry when connected.');
     }
   };
 
@@ -584,7 +604,7 @@ export default function App() {
               </h1>
             </div>
             <p className="text-xs text-slate-400 font-medium">
-              Real-Time Risk-Aware MARL Scheduling & Distributed Hardware Telemetry
+              Simulated GPU cluster · Live scheduling and risk telemetry
             </p>
           </div>
         </div>
@@ -614,6 +634,7 @@ export default function App() {
               <span>🛡️</span>
               <span>Risk & MARL Monitor</span>
             </button>
+            {!demo && <>
             <button
               onClick={() => setActiveTab('workload')}
               className={`px-3 py-1.5 rounded-lg font-semibold transition-all flex items-center gap-1.5 ${
@@ -647,6 +668,7 @@ export default function App() {
               <span>🔬</span>
               <span>Research Benchmarks</span>
             </button>
+            </>}
           </div>
 
           <div className="flex items-center gap-2">
@@ -665,8 +687,35 @@ export default function App() {
         </div>
       </header>
 
+      {demo && (
+        <section className="glass-panel rounded-2xl p-4 text-sm text-slate-300 space-y-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <strong className="text-cyan-300">CPU demo · Simulated GPUs</strong>
+            <label>Scheduler
+              <select aria-label="Scheduler" className="ml-2 bg-slate-900 border border-cyan-500/40 p-1 rounded"
+                value={scheduler} disabled={step !== 0 || systemStatus !== 'Connected'}
+                onChange={e => applyScheduler(e.target.value)}>
+                {Object.entries({marl: 'MARL', rl: 'Single RL', fcfs: 'FCFS', round_robin: 'Round Robin',
+                  least_loaded: 'Least Loaded', random: 'Random'}).map(([key, name]) =>
+                  <option key={key} value={key}>{name}</option>)}
+              </select>
+            </label>
+            <span>Step {step ?? '—'}/60 · {tasksList.length}/24 tasks</span>
+          </div>
+          <p>Start with an empty queue to replay six sample tasks. Reset and choose another scheduler to compare runs.
+            You can also submit individual tasks. Sessions expire after five minutes of inactivity.</p>
+          <p className="text-xs text-slate-400">Policies use initial values with learning off. Uploads, training and research benchmarks are available locally.</p>
+          {results.length > 0 && <div className="flex flex-wrap gap-3 text-xs text-cyan-200">
+            <strong>Recent sample runs</strong>
+            {results.map((run, index) => <span key={index}>{run.scheduler.toUpperCase().replaceAll('_', ' ')} · {run.completed}/6 completed in {run.steps} steps</span>)}
+          </div>}
+          {systemStatus !== 'Connected' && <p role="status">Waiting for the simulator. A cold start can take a minute. {systemStatus}</p>}
+        </section>
+      )}
+      {notice && <p role="alert" className="text-amber-300">{notice}</p>}
+
       {/* ── BIT 8 MASTER DASHBOARD SECTION ─────────────────────────────────── */}
-      {activeTab === 'bit8' && (
+      {activeTab === 'bit8' && (!demo || (step !== null && systemStatus === 'Connected')) && (
         <Bit8Dashboard
           gpus={gpus}
           metrics={metrics}
@@ -694,7 +743,8 @@ export default function App() {
                 body: JSON.stringify(taskParams),
               });
               const data = await res.json();
-              if (res.ok) {
+              if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Task rejected');
+              if (!demo) {
                 fetchInitialSnapshots();
               }
               return data;
@@ -715,7 +765,7 @@ export default function App() {
       )}
 
       {/* ── REAL-TIME RISK & SCHEDULING MONITOR SECTION ──────────────────────── */}
-      {(activeTab === 'monitor' || activeTab === 'unified') && (
+      {(!demo || (step !== null && systemStatus === 'Connected')) && (activeTab === 'monitor' || activeTab === 'unified') && (
         <div className="space-y-4 animate-fadeIn">
           {/* Section Header */}
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 px-1">
@@ -772,7 +822,7 @@ export default function App() {
             <MetricCard
               label="Risk-Affected Decisions"
               value={riskSummary.risk_affected_decisions ?? 0}
-              sub="Ranking/Selection Pivots"
+              sub={demo ? 'Recent step snapshots with penalties' : 'Ranking/Selection Pivots'}
               denominator="Live MARL bidding penalty"
               accent="amber"
               icon="🧠"
@@ -788,7 +838,7 @@ export default function App() {
             />
             <MetricCard
               label="Scheduling Success Rate"
-              value={`${(riskSummary.scheduling_success_rate ?? 100.0).toFixed(1)}%`}
+              value={riskSummary.scheduling_success_rate == null ? '—' : `${riskSummary.scheduling_success_rate.toFixed(1)}%`}
               sub="Accepted & Completed"
               denominator="Denominator: Submitted Tasks"
               accent="emerald"

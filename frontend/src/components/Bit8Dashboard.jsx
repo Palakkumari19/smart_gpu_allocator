@@ -237,7 +237,7 @@ export default function Bit8Dashboard({
               className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 disabled:opacity-50 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs font-mono transition-all shadow-md shadow-cyan-600/30 flex items-center gap-1.5"
             >
               <span>{isSubmitting ? '⏳' : '⚡'}</span>
-              <span>{isSubmitting ? 'Scheduling...' : 'Submit Real Video Task'}</span>
+              <span>{isSubmitting ? 'Scheduling...' : 'Submit Simulated Task'}</span>
             </button>
           </div>
         </div>

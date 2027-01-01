@@ -58,7 +58,7 @@ export default function MARLDecisionVisualizer({
                 </span>
               </div>
               <p className="text-xs text-slate-300 font-mono">
-                Task ID: <strong className="text-cyan-400">{decision.task_id}</strong> · Required VRAM: <strong className="text-white">{decision.task_memory} GB</strong> · Execution Time: <strong className="text-white">{decision.task_time}s</strong>
+                Task ID: <strong className="text-cyan-400">{decision.task_id}</strong> · Required VRAM: <strong className="text-white">{decision.task_memory} GB</strong> · Execution Time: <strong className="text-white">{decision.task_time} steps</strong>
               </p>
               {decision.reason && (
                 <p className="text-[11px] text-slate-400 italic">

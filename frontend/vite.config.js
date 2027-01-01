@@ -7,12 +7,13 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 3000,
     proxy: {
+      '^/(start|step|pause|reset|set-scheduler|analyze-video|video-preview|dashboard-state)(/|$)': 'http://127.0.0.1:8000',
       '/api': {
-        target: 'http://localhost:8000',
+        target: 'http://127.0.0.1:8000',
         changeOrigin: true,
       },
       '/ws': {
-        target: 'ws://localhost:8000',
+        target: 'ws://127.0.0.1:8000',
         ws: true,
       },
     },

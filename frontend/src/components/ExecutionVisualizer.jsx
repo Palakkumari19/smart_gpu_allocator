@@ -31,7 +31,7 @@ export default function ExecutionVisualizer({
     const queued = metrics.total_queued_tasks ?? 0;
     const crashes = metrics.crashes ?? 0;
     const preemptions = metrics.total_preemptions ?? 0;
-    const throughput = completed > 0 ? (completed / Math.max(1, (metrics.step ?? 1))).toFixed(2) : '0.00';
+    const throughput = metrics.step ? (completed / metrics.step).toFixed(2) : '—';
 
     return {
       completed,
@@ -40,7 +40,7 @@ export default function ExecutionVisualizer({
       crashes,
       preemptions,
       throughput,
-      successRate: completed + crashes > 0 ? ((completed / (completed + crashes)) * 100).toFixed(1) : '100.0',
+      completion: metrics.total_tasks_submitted ? `${(100 * completed / metrics.total_tasks_submitted).toFixed(1)}%` : '—',
     };
   }, [metrics]);
 
@@ -88,7 +88,7 @@ export default function ExecutionVisualizer({
         </div>
         <div className="flex items-center gap-2 text-xs font-mono">
           <span className="bg-slate-900 border border-white/10 text-cyan-400 px-2.5 py-1 rounded-xl">
-            Success Rate: <strong className="text-emerald-400">{execMetrics.successRate}%</strong>
+            Completed <strong className="text-emerald-400">{execMetrics.completion}</strong>
           </span>
         </div>
       </div>
@@ -108,7 +108,7 @@ export default function ExecutionVisualizer({
         <div className="bg-slate-950/80 p-3 rounded-xl border border-white/5 space-y-1">
           <span className="text-[10px] text-slate-500 uppercase">COMPLETED TASKS</span>
           <p className="text-xl font-black text-emerald-400">{execMetrics.completed}</p>
-          <span className="text-[9px] text-slate-400">Successfully rendered</span>
+          <span className="text-[9px] text-slate-400">Simulated completions</span>
         </div>
         <div className="bg-slate-950/80 p-3 rounded-xl border border-white/5 space-y-1">
           <span className="text-[10px] text-slate-500 uppercase">CRASH EVENTS</span>
