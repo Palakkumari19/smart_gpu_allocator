@@ -2,7 +2,7 @@ import random
 import threading
 from typing import Optional, Dict, Any, List
 from enum import Enum
-from fault_injection import FailureImpactCalculator
+from simulation.fault_injection import FailureImpactCalculator
 
 class TaskType(Enum):
     LLM = "LLM"
@@ -334,8 +334,6 @@ class VideoTask:
         Returns:
             Normalized failure impact score
         """
-        # Import here to avoid circular dependency
-        from fault_injection import FailureImpactCalculator
         calculator = FailureImpactCalculator()
         return calculator.calculate_failure_impact(self)
     
@@ -346,8 +344,6 @@ class VideoTask:
         Returns:
             Restart cost in simulation steps
         """
-        # Import here to avoid circular dependency
-        from fault_injection import FailureImpactCalculator
         calculator = FailureImpactCalculator()
         return calculator.calculate_restart_cost(self)
     
@@ -414,12 +410,10 @@ class EnhancedTask:
         return memory_score + time_score
 
     def get_failure_impact(self) -> float:
-        from fault_injection import FailureImpactCalculator
         calculator = FailureImpactCalculator()
         return calculator.calculate_failure_impact(self)
 
     def get_restart_cost(self) -> float:
-        from fault_injection import FailureImpactCalculator
         calculator = FailureImpactCalculator()
         return calculator.calculate_restart_cost(self)
 

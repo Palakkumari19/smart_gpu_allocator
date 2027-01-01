@@ -1,4 +1,4 @@
-from benchmark_schedulers import benchmark_scheduler
+from benchmarking.benchmark_schedulers import benchmark_scheduler
 
 
 def test_non_marl_benchmark_does_not_report_marl_metrics():

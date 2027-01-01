@@ -20,10 +20,10 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
-from environment import GPUEnvironment
-from benchmark_schedulers import benchmark_all_schedulers
+from simulation.environment import GPUEnvironment
+from benchmarking.benchmark_schedulers import benchmark_all_schedulers
 from workload.task_generator import VideoTask, VideoProfile
-from dynamic_queue import TaskStatus
+from simulation.dynamic_queue import TaskStatus
 
 
 # ─────────────────────────────────────────────────────────────────────────────

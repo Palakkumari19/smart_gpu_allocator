@@ -5,7 +5,7 @@ from collections import defaultdict
 import numpy as np
 import pandas as pd
 
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 from workload.task_generator import TaskGenerator, VideoProfile
 
 

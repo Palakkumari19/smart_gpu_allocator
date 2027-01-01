@@ -2,7 +2,7 @@ from copy import deepcopy
 
 from evaluation.stats import compare_against_baseline, marl_consistency_verdict
 from evaluation.workload_trace import generate_workload_trace, trace_task_count
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 from evaluation.scientific_benchmark import run_episode
 
 

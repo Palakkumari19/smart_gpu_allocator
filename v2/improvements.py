@@ -29,7 +29,7 @@ import numpy as np
 
 import marl_agent
 from benchmarking.scheduler_adapters import get_scheduler_adapter
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 
 # The shipped bucket edges, for reference and for the "off" setting.
 V1_RISK_EDGES = (0.25, 0.50, 0.75)

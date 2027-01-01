@@ -2,8 +2,8 @@ import random
 import threading
 import time
 from typing import Optional, Dict, Any, List
-from risk_engine import RiskEngine, ReliabilityHistory
-from fault_injection import FaultInjector, FaultEvent, EventType, AnomalyResult
+from simulation.risk_engine import RiskEngine, ReliabilityHistory
+from simulation.fault_injection import FaultInjector, FaultEvent, EventType, AnomalyResult
 
 class GPU:
     def __init__(self, gpu_id, memory_capacity=8):  # Default 8GB as specified

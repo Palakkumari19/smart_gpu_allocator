@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 
 from benchmarking.scheduler_adapters import get_scheduler_adapter
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 from realdata.config import BURSTGPT_WINDOWS_PATH
 from realdata.loaders import load_burstgpt_data, load_uci_video_data
 from realdata.trace_builder import build_real_trace, compute_target_load_scale
@@ -292,7 +292,7 @@ def d3_quarantine_reachability(windows, df_burst, df_video, marl_q, rl_q, seeds,
     Also records whether the v1 metric (a terminal snapshot) would have caught it.
     """
     print("\n[D3] Quarantine reachability across episode length and load")
-    from risk_engine import RiskEngine
+    from simulation.risk_engine import RiskEngine
     threshold = RiskEngine.QUARANTINE_THRESHOLD
     print(f"   quarantine threshold = {threshold}")
 

@@ -1,4 +1,4 @@
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 import time
 import json
 import pickle
@@ -136,7 +136,7 @@ class MARLTrainingSystem:
             }
             
             # Save to file
-            filename = f"marl_model_{scenario_name}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pkl"
+            filename = f"results/training/marl_model_{scenario_name}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pkl"
             with open(filename, 'wb') as f:
                 pickle.dump(model_data, f)
             
@@ -224,10 +224,11 @@ class MARLTrainingSystem:
             }
         }
         
-        with open(f"marl_curriculum_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json", 'w') as f:
+        filename = f"results/training/marl_curriculum_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+        with open(filename, 'w') as f:
             json.dump(report, f, indent=2)
         
-        print(f"Curriculum report saved: marl_curriculum_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json")
+        print(f"Curriculum report saved: {filename}")
         
         return report
     
@@ -333,7 +334,7 @@ class MARLTrainingSystem:
             'training_history': self.training_history
         }
         
-        filename = f"marl_training_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+        filename = f"results/training/marl_training_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
         with open(filename, 'w') as f:
             json.dump(report, f, indent=2)
         

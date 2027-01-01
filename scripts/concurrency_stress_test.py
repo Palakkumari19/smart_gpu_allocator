@@ -11,7 +11,7 @@ AETHERGRID GPU cluster simulator and verifies that:
   5. The simulator state remains fully consistent.
 
 Usage:
-  python concurrency_stress_test.py [--workers 8] [--tasks 100] [--duration 3.0] [--scheduler marl]
+  python -m scripts.concurrency_stress_test [--workers 8] [--tasks 100] [--duration 3.0] [--scheduler marl]
 """
 
 import argparse
@@ -21,9 +21,9 @@ import threading
 import time
 from typing import Dict, Any, List
 
-from gpu import GPU
-from environment import GPUEnvironment
-from dynamic_queue import DynamicTaskQueue, TaskStatus
+from simulation.gpu import GPU
+from simulation.environment import GPUEnvironment
+from simulation.dynamic_queue import DynamicTaskQueue, TaskStatus
 from workload.task_generator import VideoTask, TaskGenerator, VideoProfile
 
 

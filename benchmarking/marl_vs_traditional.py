@@ -1,4 +1,4 @@
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 import time
 
 def marl_superiority_test():

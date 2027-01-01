@@ -6,17 +6,17 @@ import threading
 import uuid
 from datetime import datetime, timezone
 import numpy as np
-from agent import RLAgent
-from gpu import GPU
-from task import Task
-import task
+from schedulers.agent import RLAgent
+from simulation.gpu import GPU
+from simulation.task import Task
+from simulation import task
 from workload.task_generator import TaskGenerator, VideoTask
 from workload.traffic_patterns import TrafficManager, TrafficPattern
-from marl_agent import MARLManager
+from schedulers.marl_agent import MARLManager
 from schedulers.traditional import BaselineComparison, FCFSScheduler, RoundRobinScheduler, LeastLoadedScheduler
-from risk_engine import RiskEngine
-from fault_injection import FaultInjector, ExpectedFailureCostCalculator
-from dynamic_queue import DynamicTaskQueue, TaskStatus
+from simulation.risk_engine import RiskEngine
+from simulation.fault_injection import FaultInjector, ExpectedFailureCostCalculator
+from simulation.dynamic_queue import DynamicTaskQueue, TaskStatus
 
 class GPUEnvironment:
     def _serialize_task(self, task, gpu_id=None):
@@ -513,7 +513,7 @@ class GPUEnvironment:
     
     def set_fault_injection_probability(self, severity, probability: float):
         """Set fault injection probability for a severity level"""
-        from fault_injection import SeverityLevel
+        from simulation.fault_injection import SeverityLevel
         if isinstance(severity, str):
             severity = SeverityLevel(severity.upper())
         self.fault_injector.set_probability(severity, probability)

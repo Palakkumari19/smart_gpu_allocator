@@ -1,6 +1,6 @@
 import random
 
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 
 
 def create_environment():

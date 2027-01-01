@@ -1,4 +1,4 @@
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 from schedulers.traditional import BaselineComparison
 import time
 

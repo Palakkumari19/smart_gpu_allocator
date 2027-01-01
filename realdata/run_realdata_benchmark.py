@@ -37,7 +37,7 @@ import numpy as np
 import pandas as pd
 
 from benchmarking.scheduler_adapters import get_scheduler_adapter
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 from evaluation.stats import (
     paired_diff_ci,
     win_rate,

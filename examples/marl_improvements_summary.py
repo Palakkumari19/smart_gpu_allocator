@@ -1,4 +1,4 @@
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 import time
 
 def demonstrate_marl_improvements():

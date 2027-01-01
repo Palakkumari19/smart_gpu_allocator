@@ -13,7 +13,7 @@ from realdata.trace_builder import (
     summarize_trace,
     write_trace_summary_report,
 )
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 from workload.task_generator import EnhancedTask, TaskType
 
 

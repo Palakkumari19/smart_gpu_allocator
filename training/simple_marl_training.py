@@ -1,4 +1,4 @@
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 import time
 import json
 
@@ -115,10 +115,10 @@ def demonstrate_marl_training():
         }
     }
     
-    with open('marl_training_results.json', 'w') as f:
+    with open('results/training/marl_training_results.json', 'w') as f:
         json.dump(training_data, f, indent=2)
     
-    print("Training results saved: marl_training_results.json")
+    print("Training results saved: results/training/marl_training_results.json")
     
     return avg_improvement > 0
 

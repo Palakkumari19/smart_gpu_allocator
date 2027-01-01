@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 
 from benchmarking.scheduler_adapters import get_scheduler_adapter
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 from realdata.config import BURSTGPT_WINDOWS_PATH
 from realdata.loaders import load_burstgpt_data, load_uci_video_data
 from realdata.windows import TraceWindowsSummary

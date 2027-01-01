@@ -20,7 +20,7 @@ from typing import Any, Dict, List, Optional, Sequence
 import numpy as np
 
 from benchmarking.scheduler_adapters import get_scheduler_adapter
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 from realdata.risk_overlay import step_with_hazard_overlay
 from v2.improvements import no_patch, refined_risk_buckets
 from v2.load_model import build_calibrated_trace, build_legacy_trace, measure_offered_rho

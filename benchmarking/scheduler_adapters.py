@@ -16,8 +16,8 @@ from abc import ABC, abstractmethod
 from typing import Dict, Any, Optional, Tuple
 import numpy as np
 
-from environment import GPUEnvironment
-from marl_agent import MARLManager
+from simulation.environment import GPUEnvironment
+from schedulers.marl_agent import MARLManager
 
 
 class BaseSchedulerAdapter(ABC):
@@ -97,11 +97,11 @@ class RLAdapter(BaseSchedulerAdapter):
         )
         # Verify single-agent RL presence in codebase
         try:
-            from agent import RLAgent
+            from schedulers.agent import RLAgent
             self.is_available = True
         except ImportError:
             self.is_available = False
-            self.unavailability_reason = "agent.py RLAgent module not available"
+            self.unavailability_reason = "schedulers/agent.py RLAgent module not available"
 
     def configure_environment(self, env: GPUEnvironment, **kwargs) -> None:
         if not self.is_available:

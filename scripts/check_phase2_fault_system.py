@@ -4,9 +4,9 @@ Phase 2 Fault System Tests
 Tests for GPU fault/anomaly injection, quarantine, and failure cost calculation.
 """
 
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 from workload.task_generator import VideoTask
-from fault_injection import SeverityLevel
+from simulation.fault_injection import SeverityLevel
 import sys
 
 def test_1_inject_anomaly_risk_increases():

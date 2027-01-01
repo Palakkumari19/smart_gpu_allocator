@@ -1,7 +1,7 @@
 import random
 from collections import Counter
 
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 
 NUM_VIDEOS = random.randint(15, 30)
 MAX_STEPS = 100

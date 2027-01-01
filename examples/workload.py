@@ -1,4 +1,4 @@
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 from workload.task_generator import TaskGenerator, EnhancedTask
 import time
 

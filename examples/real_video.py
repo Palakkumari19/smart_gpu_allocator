@@ -2,7 +2,7 @@ import os
 from collections import Counter
 
 from backend.video_analyzer import VideoAnalyzer
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 from workload.task_generator import VideoTask, VideoProfile
 
 

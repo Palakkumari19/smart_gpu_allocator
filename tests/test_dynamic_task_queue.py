@@ -1,5 +1,5 @@
-from dynamic_queue import DynamicTaskQueue, TaskArrivalSimulator, TaskEventType, TaskStatus
-from environment import GPUEnvironment
+from simulation.dynamic_queue import DynamicTaskQueue, TaskArrivalSimulator, TaskEventType, TaskStatus
+from simulation.environment import GPUEnvironment
 from workload.task_generator import TaskGenerator, VideoProfile
 
 

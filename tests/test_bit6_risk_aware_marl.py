@@ -15,11 +15,11 @@ import numpy as np
 import pytest
 import threading
 
-from environment import GPUEnvironment
-from gpu import GPU
-from marl_agent import MARLAgent, MARLManager, RiskAwareRewardConfig
-from risk_engine import RiskEngine, GPURiskState, RiskLevel, ReliabilityHistory
-from task import Task
+from simulation.environment import GPUEnvironment
+from simulation.gpu import GPU
+from schedulers.marl_agent import MARLAgent, MARLManager, RiskAwareRewardConfig
+from simulation.risk_engine import RiskEngine, GPURiskState, RiskLevel, ReliabilityHistory
+from simulation.task import Task
 
 
 def make_test_gpu(gpu_id: int, capacity: float = 8.0, current_mem: float = 0.0, temp: float = 50.0,
@@ -607,7 +607,7 @@ def test_decisive_all_infeasible_candidates_cause_safe_rejection():
 
 def test_decisive_benchmark_metrics_use_correct_denominators_and_resets():
     """Prove benchmark metrics use total_submitted as denominator and environments isolate state."""
-    from benchmark_risk_aware_marl import setup_env_for_scenario, run_scenario_episode
+    from benchmarking.benchmark_risk_aware_marl import setup_env_for_scenario, run_scenario_episode
 
     env1, trace1 = setup_env_for_scenario(1, "marl", steps=5, seed=201)
     for _ in range(len(trace1)):
@@ -711,7 +711,7 @@ def test_decisive_strict_admission_and_quarantine_rejection():
 
 def test_decisive_scenario_differentiation_and_workload_dist():
     """Prove deterministically that each benchmark scenario changes its intended workload or risk conditions."""
-    from benchmark_risk_aware_marl import setup_env_for_scenario
+    from benchmarking.benchmark_risk_aware_marl import setup_env_for_scenario
     from evaluation.workload_trace import get_trace_distribution
 
     # Scenario 1 vs Scenario 5 differentiation
@@ -752,8 +752,8 @@ def test_decisive_scenario_differentiation_and_workload_dist():
 
 def test_decisive_task_accounting_conservation_law():
     """Prove task accounting conservation: submitted = completed + queued + running + failed + cancelled."""
-    from benchmark_risk_aware_marl import setup_env_for_scenario
-    from dynamic_queue import TaskStatus
+    from benchmarking.benchmark_risk_aware_marl import setup_env_for_scenario
+    from simulation.dynamic_queue import TaskStatus
 
     env, trace = setup_env_for_scenario(5, "marl", steps=10, seed=101)
 
@@ -786,7 +786,7 @@ def test_decisive_task_accounting_conservation_law():
 
 def test_decisive_marl_trained_vs_heuristic_ablation():
     """Prove that trained MARL updates the 7D core Q-table and shifts decisions compared to untrained heuristic."""
-    from benchmark_risk_aware_marl import setup_env_for_scenario
+    from benchmarking.benchmark_risk_aware_marl import setup_env_for_scenario
     from copy import deepcopy
 
     # 1. Untrained MARL (Heuristic-only, Q-tables zeroed)

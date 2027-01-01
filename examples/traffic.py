@@ -1,4 +1,4 @@
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 from workload.traffic_patterns import TrafficManager, TrafficPattern
 import time
 

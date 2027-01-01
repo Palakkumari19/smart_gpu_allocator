@@ -12,7 +12,7 @@ import uuid
 from typing import Dict, Any, List, Optional
 import numpy as np
 
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 from .experiment_config import BenchmarkConfig, ALL_SCHEDULERS
 from .workload_generator import WorkloadGenerator
 from .scheduler_adapters import get_scheduler_adapter

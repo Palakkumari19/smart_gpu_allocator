@@ -24,7 +24,7 @@ import random
 import threading
 import time
 
-from environment import GPUEnvironment
+from simulation.environment import GPUEnvironment
 from evaluation.workload_trace import generate_workload_trace, get_trace_distribution
 from workload.task_generator import TaskGenerator, VideoProfile
 
