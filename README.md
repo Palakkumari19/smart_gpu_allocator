@@ -30,6 +30,8 @@ The first demo prints placement decisions from traditional schedulers. The secon
 
 ## Live dashboard
 
+For a bounded CPU demo with separate browser sessions, follow the [Docker and Render deployment guide](docs/DEPLOYMENT.md). The public build serves the dashboard and API together. The steps below run the full local research environment.
+
 Start the API with the virtual environment active.
 
 ```bash

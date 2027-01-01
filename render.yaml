@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: aethergrid-demo
+    branch: deployment/render
+    runtime: docker
+    plan: free
+    numInstances: 1
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
