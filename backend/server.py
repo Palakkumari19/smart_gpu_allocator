@@ -20,6 +20,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+from backend.config import EXECUTION_MODE as AETHERGRID_EXECUTION_MODE, MAX_UPLOAD_BYTES
 from simulation.environment import GPUEnvironment
 from benchmarking.benchmark_schedulers import benchmark_all_schedulers
 from workload.task_generator import VideoTask, VideoProfile
@@ -310,7 +311,6 @@ uploaded_video_cache: dict = {}   # task_id -> bytes
 _sim_task: Optional[asyncio.Task] = None
 
 # Real Physical GPU Execution Pipeline Mode (Additive Feature)
-AETHERGRID_EXECUTION_MODE = os.environ.get("AETHERGRID_EXECUTION_MODE", "simulation").strip().lower()
 real_execution_service = None
 
 if AETHERGRID_EXECUTION_MODE == "real_gpu":
@@ -866,7 +866,7 @@ async def analyze_video(file: UploadFile = File(...)):
     global last_marl_decision, last_video_meta
 
     # Validate extension
-    fname = file.filename or "upload.mp4"
+    fname = os.path.basename((file.filename or "upload.mp4").replace("\\", "/"))
     ext = os.path.splitext(fname)[-1].lower()
     if ext not in SUPPORTED_EXTENSIONS:
         return {
@@ -875,9 +875,12 @@ async def analyze_video(file: UploadFile = File(...)):
 
     # Read bytes
     try:
-        file_bytes = await file.read()
-    except Exception as e:
-        return {"error": f"Failed to read uploaded file: {e}"}
+        file_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
+    except OSError:
+        return {"error": "Failed to read uploaded file."}
+
+    if len(file_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Video exceeds upload limit")
 
     if len(file_bytes) == 0:
         return {"error": "Uploaded file is empty."}
@@ -929,13 +932,13 @@ async def analyze_video(file: UploadFile = File(...)):
             try:
                 temp_upload_dir = os.path.join(tempfile.gettempdir(), "aethergrid_uploads")
                 os.makedirs(temp_upload_dir, exist_ok=True)
-                temp_in_path = os.path.join(temp_upload_dir, f"{task_id}_{fname}")
-                with open(temp_in_path, "wb") as f_in:
+                with tempfile.NamedTemporaryFile(dir=temp_upload_dir, suffix=ext, delete=False) as f_in:
+                    temp_in_path = f_in.name
                     f_in.write(file_bytes)
 
                 temp_out_dir = os.path.join(tempfile.gettempdir(), "aethergrid_outputs")
                 os.makedirs(temp_out_dir, exist_ok=True)
-                temp_out_path = os.path.join(temp_out_dir, f"{task_id}_processed_{fname}")
+                temp_out_path = os.path.join(temp_out_dir, os.path.basename(temp_in_path))
 
                 real_task = real_execution_service.submit_task(
                     task_id=task_id,
@@ -1143,6 +1146,7 @@ async def pause_simulation():
 @app.post("/api/simulation/reset")
 async def reset_simulation():
     global env, simulation_running, last_selected_scheduler, video_queue
+    global last_handled_decision_counter
     global last_marl_decision, last_video_meta, video_task_counter
     with server_lock:
         env = GPUEnvironment(scheduler=last_selected_scheduler)
@@ -1151,6 +1155,11 @@ async def reset_simulation():
         last_marl_decision = {}
         last_video_meta = {}
         video_task_counter = 0
+        last_handled_decision_counter = 0
+        uploaded_video_cache.clear()
+        scheduler_decisions.clear()
+        execution_events.clear()
+        risk_history.clear()
     await broadcast_dashboard_state()
     return {"status": "reset"}
 

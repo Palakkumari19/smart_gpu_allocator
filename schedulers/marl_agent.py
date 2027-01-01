@@ -715,24 +715,49 @@ class MARLManager:
                         agent.core_q_table[core_state] = values.copy()
 
     def save_models(self, filepath):
-        """Save MARL models (thread-safe)"""
+        """Save inference tables without serializing defaultdict factories."""
+        import pickle
+
         with self._lock:
-            import pickle
-            models = {f'agent_{i}': agent.q_table for i, agent in enumerate(self.agents)}
-            with open(filepath, 'wb') as f:
-                pickle.dump(models, f)
-    
+            models = {}
+            for i, agent in enumerate(self.agents):
+                with agent.lock:
+                    models[f"agent_{i}"] = dict(agent.q_table)
+                    models[f"core_{i}"] = dict(agent.core_q_table)
+            payload = pickle.dumps(models)
+        with open(filepath, "wb") as stream:
+            stream.write(payload)
+
     def load_models(self, filepath):
-        """Load MARL models (thread-safe)"""
-        with self._lock:
-            import pickle
-            try:
-                with open(filepath, 'rb') as f:
-                    models = pickle.load(f)
-                for i, agent in enumerate(self.agents):
-                    if f'agent_{i}' in models:
-                        agent.q_table = defaultdict(lambda: np.zeros(self.agents[0].action_size))
-                        agent.q_table.update(models[f'agent_{i}'])
-                return True
-            except:
+        """Load trusted local pickle files, including legacy exact-only tables."""
+        import pickle
+
+        try:
+            with open(filepath, "rb") as stream:
+                models = pickle.load(stream)
+            if not isinstance(models, dict):
                 return False
+            tables = []
+            for i, agent in enumerate(self.agents):
+                exact = models[f"agent_{i}"]
+                core = models.get(f"core_{i}", {})
+                for table in (exact, core):
+                    if not isinstance(table, dict):
+                        return False
+                    for state, row in table.items():
+                        values = np.asarray(row, dtype=float)
+                        if values.shape != (agent.action_size,) or not np.isfinite(values).all():
+                            return False
+                        table[state] = values
+                tables.append((exact, core))
+        except (OSError, EOFError, pickle.PickleError, KeyError, TypeError, ValueError, ImportError, AttributeError, OverflowError):
+            return False
+
+        with self._lock:
+            for agent, (exact, core) in zip(self.agents, tables):
+                with agent.lock:
+                    agent.q_table.clear()
+                    agent.q_table.update(exact)
+                    agent.core_q_table.clear()
+                    agent.core_q_table.update(core)
+        return True
