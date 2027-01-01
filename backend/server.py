@@ -20,6 +20,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field, model_validator
 
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+from backend import demo
 from backend.dashboard import serialize_tasks
 from backend.config import EXECUTION_MODE as AETHERGRID_EXECUTION_MODE, MAX_UPLOAD_BYTES
 from simulation.environment import GPUEnvironment
@@ -763,7 +764,8 @@ def _ensure_simulation_loop():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     _ensure_simulation_loop()
-    yield
+    async with demo.lifespan(demo.app):
+        yield
     global _sim_task, real_execution_service
     if _sim_task and not _sim_task.done():
         _sim_task.cancel()
@@ -781,6 +783,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="AETHERGRID Video GPU Scheduler API", lifespan=lifespan)
+
+app.mount("/console-api", demo.app)
 
 app.add_middleware(
     CORSMiddleware,

@@ -13,3 +13,5 @@
 !backend/__init__.py
 !backend/demo.py
 !backend/dashboard.py
+!backend/live.py
+!frontend/src/console/data/*.json

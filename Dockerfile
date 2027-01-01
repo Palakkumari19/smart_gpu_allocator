@@ -15,6 +15,7 @@ COPY simulation/ simulation/
 COPY schedulers/ schedulers/
 COPY workload/ workload/
 COPY backend/ backend/
+COPY frontend/src/console/data/traces.json frontend/src/console/data/traces.json
 COPY --from=ui /ui/dist frontend/dist
 USER 10001
 EXPOSE 10000

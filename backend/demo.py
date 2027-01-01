@@ -26,7 +26,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from backend.dashboard import serialize_tasks
-from simulation.environment import GPUEnvironment
+from backend.live import LiveEnvironment, plan
 from workload.task_generator import EnhancedTask
 
 DIST = Path(__file__).resolve().parents[1] / "frontend/dist"
@@ -61,9 +61,9 @@ class Session:
         self.reset("marl")
 
     def reset(self, scheduler):
-        self.env = GPUEnvironment(scheduler=scheduler)
-        self.env.attach_workload_trace([])
-        self.env.set_eval_mode()
+        self.env = LiveEnvironment(scheduler)
+        self.source = "individual"
+        self.size = 0
         self.running = False
         self.sample = False
         self.history = deque(maxlen=30)
@@ -76,7 +76,7 @@ class Session:
 
     def add(self, work):
         self.check_steps()
-        if self.env.total_tasks >= MAX_TASKS:
+        if self.env.total_tasks + len(self.env.pending) >= MAX_TASKS:
             raise HTTPException(409, "Task limit reached. Reset to run again.")
         task = EnhancedTask(
             "Video",
@@ -86,10 +86,17 @@ class Session:
             work.priority,
         )
         task.profile_name = work.profile_name
-        task.id = f"video_{self.env.total_tasks + 1:04d}"
-        self.env.add_task(task)
         self.version += 1
-        return task.id
+        return self.env.queue(task)
+
+    def prepare(self, source, size):
+        rows = plan(source, size, SAMPLE)
+        self.reset(self.env.scheduler)
+        self.size = size
+        self.source = source
+        self.sample = True
+        self.env.pending = list(rows)
+        self.env.arrive(source)
 
     def risk(self):
         gpus = self.env.gpus
@@ -130,17 +137,21 @@ class Session:
 
     def step(self):
         self.check_steps()
+        self.env.arrive(self.source)
         self.env.step()
         self.history.append(self.risk())
         decision = self.env.last_marl_decision
         if decision and (not self.decisions or decision != self.decisions[0]):
             self.decisions.appendleft(decision)
-        if self.env.time_step >= MAX_STEPS or not self.env.has_pending_work():
+        if self.env.time_step >= MAX_STEPS or not self.env.busy():
             self.running = False
             if self.sample:
                 self.comparisons.appendleft(
                     dict(
                         scheduler=self.env.scheduler,
+                        source=self.source,
+                        size=self.size,
+                        interventions=self.env.interventions,
                         steps=self.env.time_step,
                         completed=self.env.task_queue.get_task_counts()["completed"],
                     )
@@ -169,6 +180,9 @@ class Session:
                 "last_marl_decision",
             )
         } | dict(
+            **self.env.instrument(state, tasks),
+            source=self.source,
+            size=self.size,
             comparisons=list(self.comparisons),
             running=self.running,
             tasks=tasks,
@@ -245,7 +259,7 @@ def permit(conn, action, maximum):
 
 @app.middleware("http")
 async def protect(request: Request, call_next):
-    path = request.url.path
+    path = request.url.path.removeprefix(request.scope.get("root_path", ""))
     if path not in ("/health", "/api/health") and not path.startswith("/assets/"):
         post = request.method == "POST"
         if (post or "origin" in request.headers) and not allowed(request):
@@ -275,7 +289,9 @@ async def protect(request: Request, call_next):
     response = await call_next(request)
     response.headers.update(
         {
-            "Cache-Control": "no-store",
+            "Cache-Control": "public, max-age=31536000, immutable"
+            if path.startswith("/assets/") and response.status_code == 200
+            else "no-store",
             "X-Content-Type-Options": "nosniff",
             "X-Frame-Options": "DENY",
             "Referrer-Policy": "no-referrer",
@@ -328,6 +344,38 @@ async def select(request: Request, policy: Policy):
     return {"scheduler": policy.scheduler}
 
 
+class Replay(BaseModel):
+    source: Literal["sample", "burst", "video"]
+    size: Literal[6, 12, 24]
+    scheduler: Scheduler
+    run: bool = True
+
+
+@app.post("/api/replay")
+async def replay(request: Request, body: Replay):
+    demo = request.state.demo
+    demo.prepare(body.source, body.size)
+    demo.env.scheduler = body.scheduler
+    demo.running = body.run
+    return {"total": body.size}
+
+
+@app.post("/api/fault/{index}/{action}")
+async def fault(
+    request: Request,
+    index: int,
+    action: Literal["thermal", "crash", "recover", "quarantine", "migrate"],
+):
+    demo = request.state.demo
+    demo.check_steps()
+    if index not in range(len(demo.env.gpus)):
+        raise HTTPException(404)
+    demo.env.intervene(index, action)
+    demo.running = False
+    demo.version += 1
+    return {"step": demo.env.time_step}
+
+
 @app.post("/api/simulation/{action}")
 @app.post("/{action}")
 async def control(request: Request, action: Literal["start", "step", "pause", "reset"]):
@@ -338,13 +386,11 @@ async def control(request: Request, action: Literal["start", "step", "pause", "r
         demo.running = False
     else:
         demo.check_steps()
-        if demo.env.total_tasks == 0:
-            for memory, duration in SAMPLE:
-                demo.add(Work(memory_required=memory, execution_time=duration))
-            demo.sample = True
+        if demo.env.total_tasks == 0 and not demo.env.busy():
+            demo.prepare("sample", 6)
         if action == "step":
             demo.step()
-        elif demo.env.has_pending_work():
+        elif demo.env.busy():
             demo.running = True
         else:
             raise HTTPException(409, "All tasks finished. Add a task or reset.")
