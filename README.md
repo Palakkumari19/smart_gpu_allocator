@@ -121,6 +121,10 @@ python -m pytest tests -q
 
 See [setup and configuration](docs/02_how_to_run.md) for environment variables and replay instructions, the [demo guide](docs/DEMO_COMMANDS.md) for a short walkthrough, and the [codebase overview](docs/01_codebase_overview.md) for implementation details.
 
+## Development History
+
+The [development timeline](docs/DEVELOPMENT_HISTORY.md) traces the September prototype, October experiments and January maintenance, with the evidence for each milestone.
+
 ## License
 
 The repository has no project-wide license file. The frontend package declares ISC. The datasets have separate terms.
