@@ -130,3 +130,19 @@ Reads only the CSVs the final test produced. Writes `results/metrics/v2/v2_analy
 | Final test seems stuck early on | The `v1` condition simulates ~30× more work per episode | Expected; the second half runs far faster |
 | `FileNotFoundError: no v2 results for regime 'overlay'` | `analyze.py` run before the final test finished | Wait for `FINAL TEST COMPLETE` in the log |
 | Figures look empty or stale | Analysis not re-run after a new final test | Re-run `v2/analyze.py` before `v2/make_results_graphs.py` |
+
+## Continuous integration
+
+On pushes and pull requests, GitHub Actions runs Python checks on macOS with Python 3.14 and builds the dashboard on Linux with Node 20.20.0. CI uses saved results and skips raw-data tests when the datasets are absent. The dashboard uses the npm lockfile.
+
+To reproduce the Python job, create a fresh virtual environment and run the commands below. The constraints record the tested macOS dependency versions. Other platforms may need additional platform-specific dependencies.
+
+```bash
+python -m pip install -r requirements-dev.txt -c .github/ci-constraints.txt
+python -m pip check
+ruff check --select E9,F63,F7,F82 .
+python -m pytest tests -q -rs
+python -m v2.primary
+```
+
+When updating constraints, install in a dedicated environment, review the version changes and rerun the entire job before merging.
