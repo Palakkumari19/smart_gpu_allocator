@@ -9,6 +9,7 @@ import random
 from typing import List, Dict, Any, Optional
 import numpy as np
 
+from .experiment_config import validate_stream
 from workload.task_generator import TaskGenerator, VideoProfile, EnhancedTask
 
 
@@ -63,56 +64,44 @@ class WorkloadGenerator:
         Generate a deterministic task stream given a random seed and profile.
         Guarantees that two calls with identical seed produce identical task parameters.
         """
-        # Save Python & Numpy RNG states to isolate workload generation
-        py_state = random.getstate()
-        np_state = np.random.get_state()
+        validate_stream(seed, num_tasks, workload_type)
+        gen = TaskGenerator(seed=seed, rng=random.Random(seed))
 
-        try:
-            random.seed(seed)
-            np.random.seed(seed)
+        # Adjust profile weights according to workload type
+        if workload_type == "light_heavy":
+            gen.profile_weights = {
+                VideoProfile.LIGHT: 0.70,
+                VideoProfile.MEDIUM: 0.20,
+                VideoProfile.HEAVY: 0.10,
+                VideoProfile.EXTREME: 0.00,
+            }
+        elif workload_type == "extreme_heavy":
+            gen.profile_weights = {
+                VideoProfile.LIGHT: 0.10,
+                VideoProfile.MEDIUM: 0.20,
+                VideoProfile.HEAVY: 0.40,
+                VideoProfile.EXTREME: 0.30,
+            }
+        elif workload_type == "burst":
+            gen.profile_weights = {
+                VideoProfile.LIGHT: 0.20,
+                VideoProfile.MEDIUM: 0.40,
+                VideoProfile.HEAVY: 0.30,
+                VideoProfile.EXTREME: 0.10,
+            }
+        else:  # "mixed" default
+            gen.profile_weights = {
+                VideoProfile.LIGHT: 0.40,
+                VideoProfile.MEDIUM: 0.35,
+                VideoProfile.HEAVY: 0.20,
+                VideoProfile.EXTREME: 0.05,
+            }
 
-            gen = TaskGenerator(seed=seed)
+        tasks = []
+        for i in range(num_tasks):
+            task = gen.generate_task()
+            # Ensure deterministic unique ID based on seed and index
+            task.id = f"bench_s{seed}_t{i:04d}"
+            tasks.append(task)
 
-            # Adjust profile weights according to workload type
-            if workload_type == "light_heavy":
-                gen.profile_weights = {
-                    VideoProfile.LIGHT: 0.70,
-                    VideoProfile.MEDIUM: 0.20,
-                    VideoProfile.HEAVY: 0.10,
-                    VideoProfile.EXTREME: 0.00,
-                }
-            elif workload_type == "extreme_heavy":
-                gen.profile_weights = {
-                    VideoProfile.LIGHT: 0.10,
-                    VideoProfile.MEDIUM: 0.20,
-                    VideoProfile.HEAVY: 0.40,
-                    VideoProfile.EXTREME: 0.30,
-                }
-            elif workload_type == "burst":
-                gen.profile_weights = {
-                    VideoProfile.LIGHT: 0.20,
-                    VideoProfile.MEDIUM: 0.40,
-                    VideoProfile.HEAVY: 0.30,
-                    VideoProfile.EXTREME: 0.10,
-                }
-            else:  # "mixed" default
-                gen.profile_weights = {
-                    VideoProfile.LIGHT: 0.40,
-                    VideoProfile.MEDIUM: 0.35,
-                    VideoProfile.HEAVY: 0.20,
-                    VideoProfile.EXTREME: 0.05,
-                }
-
-            tasks = []
-            for i in range(num_tasks):
-                task = gen.generate_task()
-                # Ensure deterministic unique ID based on seed and index
-                task.id = f"bench_s{seed}_t{i:04d}"
-                tasks.append(task)
-
-            return TaskStream(seed=seed, workload_type=workload_type, tasks=tasks)
-
-        finally:
-            # Restore RNG states
-            random.setstate(py_state)
-            np.random.set_state(np_state)
+        return TaskStream(seed=seed, workload_type=workload_type, tasks=tasks)

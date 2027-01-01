@@ -27,3 +27,9 @@ A successful submission returns HTTP 201 with task_id, status, memory_required, 
 | GET | `/api/benchmarks/history`, `/api/benchmarks/latest` | Read persistent research results |
 
 Use only trusted local files. CORS is permissive, execution requests can reference local paths, and there is no tenant isolation. The upload limit applies after multipart parsing. Total preview memory can grow until reset. Physical execution may leave temporary files on disk.
+
+## Synthetic benchmark inputs
+
+POST `/api/benchmarks/run` accepts a nonempty list of distinct schedulers. Supported workload profiles are `mixed`, `light_heavy`, `extreme_heavy` and `burst`. Unknown profiles, duplicate policies and invalid seed ranges return 422 before execution. Ablation requests accept 5–300 tasks and 1–10 repetitions. Each repetition uses an unsigned 32-bit seed.
+
+The synthetic stream uses a private random generator per seed. This keeps the existing task sequence reproducible during concurrent generation. Compare task attributes and placement outcomes across repeats. Wall-clock latency, timestamps and experiment IDs vary.

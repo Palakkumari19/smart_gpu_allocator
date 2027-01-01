@@ -17,7 +17,7 @@ from fastapi import FastAPI, File, UploadFile, WebSocket, WebSocketDisconnect, Q
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 from backend.config import EXECUTION_MODE as AETHERGRID_EXECUTION_MODE, MAX_UPLOAD_BYTES
@@ -1746,6 +1746,19 @@ class BenchmarkRunRequest(BaseModel):
     workload_type: str = Field(default="mixed", description="Workload profile: mixed, light_heavy, extreme_heavy, burst")
     max_steps: int = Field(default=50, ge=10, le=120, description="Max simulation steps per run")
 
+    def to_config(self):
+        return BenchmarkConfig(
+            name=self.name, schedulers=self.schedulers, num_tasks=self.num_tasks,
+            num_repetitions=self.num_repetitions,
+            seeds=[self.seed + i for i in range(self.num_repetitions)],
+            workload_type=self.workload_type, max_steps_per_run=self.max_steps,
+        )
+
+    @model_validator(mode="after")
+    def validate_experiment(self):
+        self.to_config().validate()
+        return self
+
 
 @app.get("/api/benchmarks/history")
 def get_benchmark_history():
@@ -1801,15 +1814,7 @@ async def run_research_benchmark(req: BenchmarkRunRequest):
             detail="A benchmark experiment is already running. Please wait for completion.",
         )
 
-    cfg = BenchmarkConfig(
-        name=req.name,
-        schedulers=req.schedulers,
-        num_tasks=req.num_tasks,
-        num_repetitions=req.num_repetitions,
-        seeds=[req.seed + i for i in range(req.num_repetitions)],
-        workload_type=req.workload_type,
-        max_steps_per_run=req.max_steps,
-    )
+    cfg = req.to_config()
 
     async with _bit9_lock:
         res = await asyncio.to_thread(_bit9_runner.run_benchmark, cfg)
@@ -1823,8 +1828,13 @@ async def run_research_benchmark(req: BenchmarkRunRequest):
 
 
 @app.post("/api/benchmarks/ablation")
-async def run_ablation_study(tasks: int = 30, repetitions: int = 3, seed: int = 101):
-    """Launch an isolated Risk-Aware MARL ablation study."""
+async def run_ablation_study(
+    tasks: int = Query(30, ge=5, le=300),
+    repetitions: int = Query(3, ge=1, le=10),
+    seed: int = Query(101, ge=0, lt=2**32),
+):
+    if seed + repetitions > 2**32:
+        raise HTTPException(status_code=422, detail="Seed range exceeds 32 bits")
     if _bit9_runner.is_running:
         raise HTTPException(
             status_code=409,
