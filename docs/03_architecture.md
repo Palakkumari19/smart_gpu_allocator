@@ -246,3 +246,30 @@ A rendered copy of the architecture diagram is saved at
 An interrupted task keeps its memory reservation and completed steps during cooldown. A task already waiting in the queue stays there. Recovery returns every other paused task to the queue once, including the third parallel slot. The environment counts paused tasks as active until they actually finish.
 
 Earlier code could queue a paused task twice or leave the third task suspended. This fix can change new runs involving thermal failures. Use the original October revision for exact historical replay. Saved results and the scheduler ranking rules remain unchanged.
+
+## Interactive console
+
+```mermaid
+flowchart LR
+  UI[React routes] -->|POST controls| Demo[FastAPI demo]
+  Demo --> Session[Browser session]
+  Loop[One asyncio tick loop] --> Session
+  Session --> Live[LiveEnvironment]
+  Live --> Queue[Task metadata and ownership]
+  Queue --> Policy[Scheduler]
+  Policy --> Device[Simulated GPU]
+  Device --> Risk[Risk engine]
+  Risk --> Policy
+  Session -->|Versioned WebSocket snapshots| UI
+  Local[Offline exporters] --> Data[Bounded replay and study extracts]
+  Data --> Live
+  Data --> UI
+```
+
+The console's simulation subclass instruments the same placement path as the research environment. It captures the latest MARL auction per task, progress after each step and explicit interventions. A 60-step cap bounds the timeline. The snapshot includes up to 30 recent risk samples, 40 transitions and six preset comparisons. Simultaneous tabs with the same cookie share a session.
+
+The manual failure drill enters a simulated crash, moves running tasks to a suspended list and holds memory. The thermal drill sets the device to its configured trip temperature before entering this state. It demonstrates the threshold response without waiting for the stochastic heating model. Explicit migration instead releases a single reservation, returns its task to the queue with progress intact and temporarily quarantines the original device. Placement on a different GPU depends on eligibility and scheduler choice.
+
+The public tick loop and commands run on the same event loop. The underlying environment also uses reentrant step, queue and GPU locks. Queue ownership is checked before a device reservation. Migration holds the step, queue and original GPU locks in that order. Local threaded stress runs exercise a different concurrency path. The local research API has its own shared environment and its own background task.
+
+The public client requests hashed route modules on demand. The benchmark and study routes read static exports, even when a session is unavailable. Docker omits the local video and benchmarking UI bundle as well as the research server.

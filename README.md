@@ -30,6 +30,25 @@ The first demo prints placement decisions from traditional schedulers. The secon
 
 ## Live dashboard
 
+[Open the existing deployment](https://aethergrid-demo.onrender.com) · [Deployment guide](docs/DEPLOYMENT.md) · [Evaluation evidence](docs/BENCHMARKING.md)
+
+This branch adds an eight-page console. The hosted service follows its separately approved deployment branch. Run the console locally to preview these changes.
+
+| Route | What to try |
+|---|---|
+| `/overview` | Start six jobs and follow live VRAM reservations across four simulated devices |
+| `/simulator` | Replay a preset, compare completion counts, inspect waits and execution steps |
+| `/agents` | Inspect per-task bids, feasibility, state bins, Q values and reward |
+| `/faults` | Prepare the drill, interrupt a GPU and observe recovery or retry |
+| `/workloads` | Compare presets derived from [BurstGPT and UCI 335](realdata/reports/data_profile.md) |
+| `/benchmarks` | Filter historical replay, stress and synthetic measurements |
+| `/research` | Inspect the registered V2 pairs and the negative result |
+| `/architecture` | Follow the control and telemetry paths |
+
+The live policies are risk-aware MARL, single-agent RL, FCFS, Round Robin, Least Loaded and Random. Historical six-policy studies substitute risk-blind MARL for Random. The live console uses initial tables with learning disabled. No trained checkpoint is bundled.
+
+For a reproducible, local-only training example, run `python -m scripts.train_policy`. It saves a fresh 120-step model to the ignored path `outputs/local-demo.pkl` and refuses to overwrite an existing export. Load only your own trusted export using `env.marl_manager.load_models(path)` on a new `GPUEnvironment("marl")`, then call `env.set_eval_mode()`. This exercise makes no claim about historical weights or improved performance.
+
 For a bounded CPU demo with separate browser sessions, follow the [Docker and Render deployment guide](docs/DEPLOYMENT.md). The public build serves the dashboard and API together. The steps below run the full local research environment.
 
 Start the API with the virtual environment active.
@@ -46,7 +65,7 @@ npm ci
 npm run dev -- --host 127.0.0.1
 ```
 
-Open the [dashboard](http://127.0.0.1:3000). Submit a 2 GB task through the [interactive API](http://127.0.0.1:8000/docs) or run the following command, then advance the simulation and inspect the GPU cards and decision history.
+Open the [dashboard](http://127.0.0.1:3000) and start a sample. For the separate local research server, submit a 2 GB task through the [interactive API](http://127.0.0.1:8000/docs) or run the following command, then advance the simulation and inspect the GPU cards and decision history.
 
 ```bash
 curl -fsS http://127.0.0.1:8000/api/tasks \
@@ -54,7 +73,7 @@ curl -fsS http://127.0.0.1:8000/api/tasks \
   -d '{"memory_required":2,"execution_time":3}'
 ```
 
-The API shares a single simulation across clients and has no authentication. Keep it on localhost. The [API guide](docs/API.md) covers simulation controls, WebSocket updates and video uploads.
+Use [/local](http://127.0.0.1:3000/local) for video and full research tools. The unprefixed research API shares a single simulation across clients and has no authentication. The console uses a separate cookie-scoped API at `/console-api`. Keep it on localhost. The [API guide](docs/API.md) covers simulation controls, WebSocket updates and video uploads.
 
 ## Experiment results
 

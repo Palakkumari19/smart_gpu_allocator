@@ -36,14 +36,25 @@ The peak counter requires cgroup v2. Use `docker stop aethergrid-demo` to stop t
 Check the six local experiment changes separately. Pushing this branch sends committed files only.
 
 ```bash
-git switch deployment/render
+git switch feature/aethergrid-dashboard-v2
 git fetch origin
-git merge-base --is-ancestor 68db3c7 HEAD &&
-git merge-base --is-ancestor origin/integration/history-and-quality HEAD &&
-git push -u origin deployment/render
+git merge-base --is-ancestor origin/deployment/render HEAD &&
+git push -u origin feature/aethergrid-dashboard-v2
 ```
 
-If either ancestry check fails, review branch divergence before publishing.
+If the ancestry check fails, review branch divergence before publishing.
+
+## Update an existing service after approval
+
+The existing Blueprint continues to track `deployment/render`. Publishing the feature branch leaves that service untouched. Review the commits and test the image first. After explicit integration approval, promote the reviewed feature tip to `deployment/render` by fast-forward only.
+
+```bash
+git fetch origin
+git merge-base --is-ancestor origin/deployment/render origin/feature/aethergrid-dashboard-v2 &&
+git push origin refs/remotes/origin/feature/aethergrid-dashboard-v2:refs/heads/deployment/render
+```
+
+Check that automatic deployment is off before promotion. In Render open the existing service, verify the branch, Docker runtime, one replica and `/health`, then choose **Manual Deploy → Deploy latest commit**. Confirm the exact commit in Events. Test the HTTPS hostname, socket, task submission, fault recovery and deep links. Keep the previous successful deployment available for rollback. A new process loses in-memory sessions.
 
 ## Create one Render service
 
@@ -79,7 +90,7 @@ After publication choose one of these paths. Creating the service starts its fir
 
 ## Verify the demo
 
-1. Open `/health` and check for healthy simulation status. Refresh `/live/dashboard` and wait for Connected. The browser creates a session at `POST /api/session` before opening `/ws`. The alternate socket is `/ws/simulation`.
+1. Open `/health` and check for healthy simulation status. Refresh `/simulator` and wait for Connected. The browser creates a session at `POST /api/session` before opening `/ws`. The alternate socket is `/ws/simulation`.
 2. Select a scheduler, then Start Simulation with an empty queue. Six jobs arrive together. A step normally runs once a second. Pause, single-step and resume. Compare the recorded completion count and elapsed steps after resetting and selecting another policy. Random choices and simulated faults can vary.
 3. Reset and submit a custom profile. The task is queued until the next step. Check the GPU, queue, risk and event panels. Only MARL produces bidding decisions.
 4. Open a separate private browser context. Confirm its queue starts empty and that resetting it leaves the first queue intact. Tabs sharing cookies share one session. Refresh restores active state.
@@ -88,12 +99,22 @@ After publication choose one of these paths. Creating the service starts its fir
 ## Operating limits
 
 - 12 browser sessions, two sockets each, five minutes without controls before expiry. Reset clears the simulation and retains up to six sample comparisons. A restart discards comparisons.
-- At most 24 submitted tasks per run, 8 GB simulated memory and 12 steps per task, 60 steps per run. Execution pauses when work drains or the cap is reached. A run can take longer than 60 wall-clock seconds under CPU contention or while paused.
+- At most 24 submitted tasks per run, 8 GB simulated memory and 12 steps per individual submission, up to 20 steps for mapped presets, 60 steps per run. Execution pauses when work drains or the cap is reached. A run can take longer than 60 wall-clock seconds under CPU contention or while paused.
 - 1 KiB request bodies and incoming socket frames. Sockets deliver updates only. No file uploads, arbitrary model execution, server-side training or unrestricted benchmark jobs.
 - Each session allows 45 writes per minute. Direct peer ceilings per minute are 12 new sessions, 240 writes, 360 reads and 60 socket attempts. Proxied users can share a peer limit. Health and static assets are exempt. A 429 means wait and retry. These in-process limits are intended for a small demo.
 - [Render Free](https://render.com/docs/free) can spin down after 15 minutes without incoming traffic. Allow time for the first request to wake the service. [Compute plans](https://render.com/docs/blueprint-spec) list Free at 0.1 CPU and 512 MB. For interviews where cold starts are unacceptable, consider one paid 0.5 CPU, 512 MB instance.
 - A 403 on controls usually indicates a hostname or protocol mismatch. Check the HTTPS origin and hostname variables. A 401 means the cookie or session is missing. Check browser cookie settings and reload. A health check can succeed even if the browser origin is misconfigured.
 
-## Local verification baseline
+## Console verification
 
-Docker Desktop on ARM64, with 0.1 CPU and a 512 MiB memory limit, reached health in 20.7 seconds from container launch with the image already built. The cgroup peak was 55.9 MiB across startup, the browser checks and ten concurrent six-task sample runs. Those concurrent runs finished in 14.1 seconds overall. The uncompressed image was about 335 MB. These are local measurements of a small workload. Hosted cold starts, CPU contention and larger queues will vary.
+With local Chrome installed and the Docker command above running, install the browser driver outside the project and run the optional check. Use a fresh local container. The script exercises real controls in isolated browser contexts.
+
+```bash
+driver=$(mktemp -d)
+npm install --prefix "$driver" --ignore-scripts playwright-core
+NODE_PATH="$driver/node_modules" SHOTS="$driver/screens" node scripts/console_qa.cjs
+```
+
+The five widths are 1440, 1280, 1024, 768 and 390 pixels. Screenshots are local QA output. The public image only includes the console, bounded inputs and compiled analytics. Vite hashes static assets for immutable caching. Dynamic API responses use no-store.
+
+Docker Desktop on ARM64 with 0.1 CPU and a 512 MiB memory limit reached health in 18.8 seconds from launch with a built image. The peak was 63.5 MiB across startup, browser checks and ten concurrent six-task simulations. Those runs completed in 14.0 seconds overall. Peak one-second CPU usage was approximately 10.6% of one core under quota. The image was 335 MB uncompressed. These local sample measurements do not predict hosted cold starts or worst-case performance.
