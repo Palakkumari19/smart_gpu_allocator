@@ -970,3 +970,81 @@
     width: auto;
   }
 }
+
+/* One step occupies one track cell. The cursor marks its trailing boundary. */
+.ag .timeline > div > * {
+  gap: 6px;
+  grid-template-columns: 94px 1fr;
+}
+.ag .timeline .track {
+  position: relative;
+  gap: 0;
+}
+.ag .track:after {
+  content: '';
+  position: absolute;
+  left: var(--cursor);
+  transform: translateX(-1px);
+  width: 2px;
+  top: -7px;
+  bottom: -7px;
+  background: #f1f5f9;
+  pointer-events: none;
+}
+.ag .timeline .row {
+  gap: 0;
+  flex-wrap: nowrap;
+}
+.ag .timeline .track i {
+  border-right: 1px solid #141a2366;
+  height: 18px;
+}
+.ag .cursor-key {
+  border-left: 2px solid var(--ink);
+  padding-left: 6px;
+  color: var(--ink);
+}
+.ag .phase {
+  display: block;
+  font:
+    500 12px/1.35 'Inter Variable',
+    sans-serif;
+  color: #c3cedc;
+}
+.ag .phase.Suspended {
+  color: #ff9797;
+}
+.ag .phase.Completed {
+  color: #58e1b3;
+}
+.ag .phase.Running {
+  color: #82beff;
+}
+.ag .phase.Queued {
+  color: #f7cb69;
+}
+.ag .completion {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.ag .completion span {
+  background: #293849;
+  border-radius: 3px;
+  width: 72px;
+}
+.ag .completion i {
+  height: 7px;
+  background: #34d399;
+  display: block;
+  border-radius: 3px;
+}
+@media (max-width: 740px) {
+  .ag .timeline > div > * {
+    grid-template-columns: 80px 1fr;
+    font-size: 11px;
+  }
+  .ag .timeline .row small {
+    font-size: 11px;
+  }
+}

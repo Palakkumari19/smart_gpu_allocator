@@ -166,14 +166,22 @@ export function Controls({ s, post, load, compact = false }) {
     </div>
   );
 }
-export function Launcher({ s, load, source = 'sample', size, setSize }) {
-  const [policy, set] = useState(s.scheduler);
+export function Launcher({ s, load, post, source = 'sample', size, setSize }) {
+  const [draft, set] = useState(null);
+  const current = source === 'sample' && s.time_step === 0 && !s.running;
+  const policy = current ? s.scheduler : (draft ?? s.scheduler);
+  function choose(scheduler) {
+    if (current) {
+      set(null);
+      post('/set-scheduler', { scheduler });
+    } else set(scheduler);
+  }
   return (
     <div className="buttons setup">
       <Select
-        title="Scheduler"
+        title={current ? 'Scheduler' : 'Next run scheduler'}
         value={policy}
-        onChange={set}
+        onChange={choose}
         items={policies}
       />
       <Select

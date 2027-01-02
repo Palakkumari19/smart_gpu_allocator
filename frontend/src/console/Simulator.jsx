@@ -13,6 +13,13 @@ import {
   sources,
   fmt,
 } from './shared';
+function taskState(j) {
+  if (j.end != null) return 'Completed';
+  if (j.status === 'PREEMPTED') return 'Suspended';
+  if (j.status === 'RUNNING') return 'Running';
+  if (['QUEUED', 'SCHEDULED', 'WAITING'].includes(j.status)) return 'Queued';
+  return j.status;
+}
 export function Timeline({ s, task, select }) {
   const rows = [...s.tasks].reverse(),
     t = rows.find((x) => x.task_id === task) || rows[0];
@@ -27,11 +34,12 @@ export function Timeline({ s, task, select }) {
             ● GPU {i + 1}
           </span>
         ))}
-        <span>Waiting</span>
+        <span>Queued</span>
         <span className="red">Suspended</span>
+        <b className="cursor-key">Step {s.time_step}</b>
       </div>
       <div className="timeline scroll">
-        <div style={{ minWidth: n * 10 + 106 }}>
+        <div style={{ '--cursor': (100 * s.time_step) / n + '%' }}>
           <div>
             <b>Step</b>
             <div className="row">
@@ -46,8 +54,16 @@ export function Timeline({ s, task, select }) {
               aria-pressed={t === j}
               onClick={() => select(j.task_id)}
             >
-              <b>{j.task_id}</b>
-              <div style={{ gridTemplateColumns: `repeat(${n},1fr)` }}>
+              <b>
+                {j.task_id}
+                <small className={'phase ' + taskState(j)}>
+                  {taskState(j)}
+                </small>
+              </b>
+              <div
+                className="track"
+                style={{ gridTemplateColumns: `repeat(${n},1fr)` }}
+              >
                 {j.track.map((g, i) => (
                   <i
                     key={i}
@@ -55,7 +71,7 @@ export function Timeline({ s, task, select }) {
                       'Step ' +
                       (i + j.arrival + 1) +
                       ' · ' +
-                      (g > 0 ? 'GPU ' + g : g === -1 ? 'Preempted' : 'Waiting')
+                      (g > 0 ? 'GPU ' + g : g === -1 ? 'Suspended' : 'Queued')
                     }
                     style={{
                       gridColumn: j.arrival + i + 1,
@@ -75,7 +91,7 @@ export function Timeline({ s, task, select }) {
       </div>
       <div className="legend">
         <b>{t.task_id}</b>
-        {t.status} · {t.progress}/{t.execution_steps} execution steps ·{' '}
+        {taskState(t)} · {t.progress}/{t.execution_steps} execution steps ·{' '}
         {t.preemptions} interruptions
       </div>
     </>
@@ -105,7 +121,13 @@ export function Runs({ s }) {
               <td>{sources[r.source]}</td>
               <td>{policies[r.scheduler]}</td>
               <td>
-                {r.completed} / {r.size}
+                <div className="completion">
+                  {r.completed} / {r.size}
+                  <span>
+                    <i style={{ width: (100 * r.completed) / r.size + '%' }} />
+                  </span>
+                  {fmt((100 * r.completed) / r.size, 0)}%
+                </div>
               </td>
               <td>{r.steps}</td>
               <td>{fmt(r.completed / r.steps)}</td>
@@ -148,17 +170,13 @@ export default function Simulator(props) {
       <Panel title="Sample workload">
         <Launcher {...props} size={size} setSize={set} />
         <p>
-          A new run clears the active queue. Replay repeats the preset inputs.
-          Faults and stochastic choices may differ.
+          {s.time_step || s.running
+            ? 'The scheduler above applies to the next sample. Reset to change the current policy.'
+            : 'The selected scheduler applies to individual tasks and samples.'}{' '}
+          A new sample clears the queue. Replay repeats the original preset and
+          policy. Random events may differ.
         </p>
         <div className="buttons setup">
-          <Select
-            title="Current policy"
-            items={policies}
-            disabled={s.time_step > 0}
-            value={s.scheduler}
-            onChange={(scheduler) => post('/set-scheduler', { scheduler })}
-          />
           <Select
             title="Individual task"
             items={Object.fromEntries(
@@ -184,8 +202,8 @@ export default function Simulator(props) {
           </Button>
         </div>
         <p>
-          Choose a policy before the first step. Adding a task excludes the run
-          from preset comparisons. Limit 24 tasks.
+          Adding a task excludes the run from preset comparisons. Limit 24
+          tasks.
         </p>
       </Panel>
       <Panel
@@ -229,7 +247,9 @@ export default function Simulator(props) {
                   <ArrowRight size={13} />
                 </button>
               </td>
-              <td>{j.status}</td>
+              <td>
+                <span className={'phase ' + taskState(j)}>{taskState(j)}</span>
+              </td>
               <td>{j.gpu ?? '—'}</td>
               <td>{fmt(j.requested_memory_gb)}</td>
               <td>{j.arrival}</td>
