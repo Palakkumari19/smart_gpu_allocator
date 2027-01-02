@@ -1,17 +1,17 @@
-# SmartGPU Allocator
+# AETHERGRID · Smart GPU Allocator
+
+**[Open the live demo](https://aethergrid-demo.onrender.com)** · [Dashboard V2 walkthrough](#live-dashboard) · [Quick start](#quick-start) · [Experiment results](#experiment-results) · [Architecture](#architecture) · [Contributors](#contributors)
 
 **A GPU scheduling simulator for comparing multi-agent reinforcement learning with traditional placement rules.** Replay real workload traces on four virtual 8 GB GPUs, inspect individual scheduling decisions, and measure how much work finishes at a given level of risk.
-
-[Quick start](#quick-start) · [Live dashboard](#live-dashboard) · [Experiment results](#experiment-results) · [Architecture](#architecture) · [Contributors](#contributors)
 
 ## What does a safer placement look like?
 
 A video job needs 3 GB of memory. One GPU has a short queue but only 2 GB free. Another has room but is recovering from a crash. How should the scheduler choose between the two remaining cards?
 
-SmartGPU Allocator lets you follow that decision from arrival to completion.
+AETHERGRID lets you follow that decision from arrival to completion.
 
-- **Compare six policies** on the same arrivals, from first come, first served (FCFS), Round Robin and Least Loaded to single-agent Q-learning, multi-agent reinforcement learning (MARL) and risk-aware MARL.
-- **Inspect each bid** to see how learned values, memory headroom, temperature and expected failure cost affect the winner.
+- **Compare six policies in the registered study** on the same arrivals, from first come, first served (FCFS), Round Robin and Least Loaded to single-agent Q-learning, multi-agent reinforcement learning (MARL) and risk-aware MARL.
+- **Inspect each bid** to see how Q values, memory headroom, temperature and expected failure cost affect the winner.
 - **Replay measured workloads** from BurstGPT and the UCI video transcoding dataset, or generate synthetic traffic and inject simulated faults.
 
 ## Quick start
@@ -30,28 +30,36 @@ The first demo prints placement decisions from traditional schedulers. The secon
 
 ## Live dashboard
 
-[Open the existing deployment](https://aethergrid-demo.onrender.com) · [Deployment guide](docs/DEPLOYMENT.md) · [Evaluation evidence](docs/BENCHMARKING.md)
+The [hosted demo](https://aethergrid-demo.onrender.com) runs on Render. It may take a moment to wake up after inactivity. The hosted version can differ from Dashboard V2 on this branch.
 
-This branch adds an eight-page console. The hosted service follows its separately approved deployment branch. Run the console locally to preview these changes.
+### Try Dashboard V2
+
+1. On **Overview**, choose **Guided tour** for a walkthrough or **Start Sample Simulation** to run six tasks. Cluster and GPU trends appear after two recorded steps.
+2. In **Simulator**, let the sample finish. Choose another scheduler, keep the same intensity and select **Start new sample**. Compare both runs in **Run comparison**.
+3. In **Real Workloads**, select a chart bar to see how a recorded input maps to estimated GPU memory and duration. The current workload continues until you choose **Start new replay**.
 
 | Route | What to try |
 |---|---|
-| `/overview` | Start six jobs and follow live VRAM reservations across four simulated devices |
-| `/simulator` | Replay a preset, compare completion counts, inspect waits and execution steps |
+| `/overview` | Track cluster utilization and adjust VRAM and temperature warnings |
+| `/simulator` | Follow the current step and inspect queued, running, suspended and completed tasks |
 | `/agents` | Inspect per-task bids, feasibility, state bins, Q values and reward |
 | `/faults` | Prepare the drill, interrupt a GPU and observe recovery or retry |
 | `/workloads` | Compare presets derived from [BurstGPT and UCI 335](realdata/reports/data_profile.md) |
 | `/benchmarks` | Filter historical replay, stress and synthetic measurements |
-| `/research` | Inspect the registered V2 pairs and the negative result |
+| `/research` | Review the historical findings, baseline cutoff and paired outcomes |
 | `/architecture` | Follow the control and telemetry paths |
 
-The live policies are risk-aware MARL, single-agent RL, FCFS, Round Robin, Least Loaded and Random. Historical six-policy studies substitute risk-blind MARL for Random. The live console uses initial tables with learning disabled. No trained checkpoint is bundled.
+The live policies are risk-aware MARL, single-agent RL, FCFS, Round Robin, Least Loaded and Random. Historical six-policy studies substitute risk-blind MARL for Random.
+
+**RL policy status.** The console labels both RL policies **Untrained**. They use initial Q tables with learning disabled. The Research page shows saved experiment results independently of your live session.
 
 For a reproducible, local-only training example, run `python -m scripts.train_policy`. It saves a fresh 120-step model to the ignored path `outputs/local-demo.pkl` and refuses to overwrite an existing export. Load only your own trusted export using `env.marl_manager.load_models(path)` on a new `GPUEnvironment("marl")`, then call `env.set_eval_mode()`. This exercise makes no claim about historical weights or improved performance.
 
+### Run the dashboard locally
+
 For a bounded CPU demo with separate browser sessions, follow the [Docker and Render deployment guide](docs/DEPLOYMENT.md). The public build serves the dashboard and API together. The steps below run the full local research environment.
 
-Start the API with the virtual environment active.
+After [Quick start](#quick-start), start the API with the virtual environment active. Defaults work without an environment file. For custom settings, see [configuration](docs/02_how_to_run.md#configuration).
 
 ```bash
 python -m uvicorn backend.server:app --host 127.0.0.1 --port 8000
@@ -77,12 +85,14 @@ Use [/local](http://127.0.0.1:3000/local) for video and full research tools. The
 
 ## Experiment results
 
-**Least Loaded achieved lower risk per completed task than risk-aware MARL.** The preregistered comparison used two workload windows and 30 seeds at near-capacity offered load (ρ = 1.1). Risk-aware MARL won 6 of 60 matched comparisons, below the required 60% win rate.
+**Least Loaded achieved lower risk per completed task than risk-aware MARL.** The preregistered comparison used two workload windows and 30 seeds at near-capacity offered load (ρ = 1.1). Risk-aware MARL won 6 of 60 matched comparisons (10%), below the required 60% win rate. The primary hypothesis was **rejected**.
 
 | Scheduler | Mean risk per completed task ↓ |
 |---|---:|
 | Least Loaded | **0.002666** |
 | Risk-aware MARL | 0.003095 |
+
+**Why Least Loaded?** To qualify, a baseline had to complete at least 80% of the best average task count in the workload-only runs (121.04 of 151.30 tasks). Single-agent RL scored lower on risk per completed task (0.002202) but averaged only 108.53 completions. Least Loaded averaged 151.18 completions and had the lowest risk per completed task among eligible baselines.
 
 ![Risk per completed task across six policies and paired differences between risk-aware MARL and Least Loaded](results/graphs/v2/v2_08_primary_hypothesis.png)
 
