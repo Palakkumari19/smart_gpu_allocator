@@ -32,7 +32,7 @@ export default function Faults(props) {
           Prepare recovery drill
         </Button>
       </Intro>
-      <Devices s={s} chosen={i} onSelect={set} />
+      <Devices limits={props.limits} s={s} chosen={i} onSelect={set} />
       <Panel
         title={'GPU ' + g.id + ' · Failure controls'}
         action={<Controls {...props} compact />}

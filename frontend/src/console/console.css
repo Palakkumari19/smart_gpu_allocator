@@ -850,3 +850,123 @@
     padding: 9px 7px;
   }
 }
+
+/* Live history belongs to the existing cluster summary. */
+.ag main {
+  gap: 16px;
+  padding-top: 22px;
+}
+.ag .kpis span,
+.ag .kpis small,
+.ag .device small,
+.ag .right b,
+.ag .section small {
+  font-size: 12px;
+}
+.ag .device .usage strong small {
+  font-size: 17px;
+}
+.ag .usage {
+  margin: 14px 0;
+}
+.ag .usage svg,
+.ag .usage .awaiting {
+  grid-column: 2;
+  grid-row: 1/3;
+  justify-self: end;
+  height: 34px;
+}
+.ag .usage .awaiting {
+  height: auto;
+  text-align: right;
+}
+.ag .usage svg {
+  width: 85%;
+}
+.ag .device .row > span.yellow:first-child,
+.ag .device .baseline b:is(.yellow, .red) svg {
+  color: #fbbf24;
+}
+.ag .cluster-stats {
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+.ag .cluster-stats .kpis {
+  border: 0;
+  padding-block: 14px;
+}
+.ag .trend {
+  border-top: 1px solid var(--edge);
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  align-items: center;
+  padding: 12px 20px;
+  gap: 12px;
+}
+.ag .trend small {
+  display: block;
+}
+.ag .cluster-plot {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  align-items: center;
+}
+.ag .cluster-plot > small {
+  line-height: 20px;
+}
+.ag .cluster-plot svg {
+  height: 44px;
+  width: 100%;
+}
+.ag .cluster-plot .row {
+  grid-column: 2;
+}
+.ag .section h2 {
+  margin-right: auto;
+}
+.ag details.warnings {
+  padding: 7px 11px;
+  position: relative;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.ag .warnings[open] {
+  width: 100%;
+}
+.ag .warnings summary {
+  justify-content: flex-start;
+}
+.ag .warnings[open] summary:after {
+  content: 'Close';
+  margin-left: auto;
+  color: var(--muted);
+}
+.ag .warnings .setup {
+  align-items: center;
+  margin-top: 9px;
+}
+@media (max-width: 740px) {
+  .ag .trend {
+    grid-template-columns: 1fr;
+    padding: 12px;
+    gap: 6px;
+  }
+  .ag .trend > div:first-child {
+    display: flex;
+    gap: 3px 10px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .ag .right b {
+    font-size: 11px;
+  }
+  .ag .device small,
+  .ag .section small,
+  .ag .rank strong {
+    font-size: 11px;
+  }
+  .ag .warnings .setup .pick {
+    width: auto;
+  }
+}

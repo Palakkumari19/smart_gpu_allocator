@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Activity,
   ArrowRight,
@@ -8,10 +8,9 @@ import {
   Clock3,
   Play,
   Compass,
-  MemoryStick,
+  SlidersHorizontal,
   Thermometer,
   Radio,
-  CalendarClock,
 } from 'lucide-react';
 import {
   Panel,
@@ -23,14 +22,134 @@ import {
   status,
   fmt,
   Controls,
+  Select,
 } from './shared';
-export function Devices({ s, onSelect, chosen }) {
+// Samples are [step, GPU 1, GPU 2, GPU 3, GPU 4]. Never invent a step-zero baseline.
+function History({ samples, device }) {
+  const cluster = device == null;
+  const values = samples.map(([step, ...readings]) => [
+    step,
+    cluster
+      ? readings.reduce((a, b) => a + b, 0) / readings.length
+      : readings[device],
+  ]);
+  if (values.length < 2)
+    return cluster ? (
+      <p>
+        {values.length
+          ? 'First reading recorded. Advance one more step to see the trend.'
+          : 'Start the six-task sample or step through the Simulator. History appears after two steps.'}
+      </p>
+    ) : (
+      <small className="awaiting">
+        {values.length ? '1 reading' : 'No history'}
+      </small>
+    );
+  const start = values[0][0],
+    end = values.at(-1)[0],
+    peak = Math.max(...values.map((v) => v[1]));
+  const description =
+    'Steps ' +
+    start +
+    '–' +
+    end +
+    ' · Peak ' +
+    fmt(peak, 1) +
+    '% · Latest ' +
+    fmt(values.at(-1)[1], 1) +
+    '%';
+  const plot = (
+    <svg
+      role="img"
+      aria-label={description}
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+    >
+      <title>{description}</title>
+      {cluster &&
+        [2, 50, 98].map((y) => (
+          <line
+            key={y}
+            x2="100"
+            y1={y}
+            y2={y}
+            stroke="#303c4c"
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
+      <polyline
+        fill="none"
+        stroke="var(--tone, #34d399)"
+        strokeWidth="2"
+        vectorEffect="non-scaling-stroke"
+        points={values
+          .map(([x, y]) => [(100 * (x - start)) / (end - start), 98 - y * 0.96])
+          .join(' ')}
+      />
+    </svg>
+  );
+  if (!cluster) return plot;
+  return (
+    <div className="cluster-plot">
+      <small>
+        100%
+        <br />
+        50%
+        <br />
+        0%
+      </small>
+      {plot}
+      <div className="row">
+        <small>Step {start}</small>
+        <small>Peak {fmt(peak, 1)}%</small>
+        <small>Step {end}</small>
+      </div>
+    </div>
+  );
+}
+function Warnings({ limits, setLimits }) {
+  const update = (key) => (value) =>
+    setLimits((prev) => ({ ...prev, [key]: Number(value) }));
+  return (
+    <details className="warnings">
+      <summary>
+        <SlidersHorizontal size={15} />
+        Warning levels
+      </summary>
+      <div className="buttons setup">
+        <Select
+          title="VRAM warning"
+          items={{ 70: '70%', 80: '80%', 85: '85%', 90: '90%', 95: '95%' }}
+          value={limits.memory}
+          onChange={update('memory')}
+        />
+        <Select
+          title="Temperature warning"
+          items={{
+            50: '50°C',
+            60: '60°C',
+            65: '65°C',
+            70: '70°C',
+            75: '75°C',
+            80: '80°C',
+          }}
+          value={limits.temperature}
+          onChange={update('temperature')}
+        />
+        <p>Display only for this tab. The simulator still trips at 85°C.</p>
+      </div>
+    </details>
+  );
+}
+export function Devices({ s, onSelect, chosen, limits }) {
   return (
     <div className="devices">
       {s.gpus.map((g, i) => {
         const color = colors[i],
           risk = g.risk_score,
           state = status(g);
+        const hot = g.temperature >= limits.temperature,
+          full = (100 * g.allocated) / g.capacity >= limits.memory;
         return (
           <button
             key={g.id}
@@ -57,29 +176,20 @@ export function Devices({ s, onSelect, chosen }) {
                 <small>%</small>
               </strong>
               <span>Utilization</span>
-              <svg viewBox="0 0 100 30" aria-hidden="true">
-                <polyline
-                  fill="none"
-                  stroke={color}
-                  strokeWidth="2"
-                  vectorEffect="non-scaling-stroke"
-                  points={s.samples
-                    .map((r) => [r[0], r[i + 1]])
-                    .map(([x, y]) => [
-                      (100 * x) / Math.max(s.time_step, 1),
-                      28 - y * 0.26,
-                    ])
-                    .join(' ')}
-                />
-              </svg>
+              <History samples={s.samples} device={i} />
             </div>
             <div className="row">
-              <span>VRAM</span>
+              <span className={full ? 'yellow' : ''}>
+                {full ? 'High VRAM' : 'VRAM'}
+              </span>
               <b>
                 {fmt(g.allocated, 1)} / {g.capacity} GB
               </b>
             </div>
-            <div className="meter">
+            <div
+              className="meter"
+              style={full ? { '--tone': '#fbbf24' } : undefined}
+            >
               <div style={{ width: (g.allocated / g.capacity) * 100 + '%' }} />
             </div>
             <div className="row">
@@ -87,7 +197,10 @@ export function Devices({ s, onSelect, chosen }) {
               <small>{g.running_tasks} running</small>
             </div>
             <div className="row baseline">
-              <b>
+              <b
+                className={hot ? (g.temperature >= 85 ? 'red' : 'yellow') : ''}
+              >
+                {hot && 'Hot '}
                 <Thermometer size={14} />
                 {fmt(g.temperature, 0)}°C
               </b>
@@ -155,11 +268,15 @@ export default function Overview(props) {
     <>
       <Intro
         title="Cluster overview"
-        text="AETHERGRID simulates risk-aware GPU scheduling. Compare traditional and reinforcement learning policies under changing workloads, thermal limits and simulated failures."
+        text={
+          !tasks.length
+            ? 'Start with six tasks on four simulated GPUs. Follow their placement, then try a different scheduler or a thermal failure.'
+            : 'Watch GPU reservations and utilization change as tasks run. Select a GPU to inspect its risk factors.'
+        }
       >
         <div className="buttons">
           <Button icon={Compass} onClick={() => show(0)}>
-            Guide
+            Guided tour
           </Button>
           {s.running ||
           running ||
@@ -173,32 +290,43 @@ export default function Overview(props) {
           )}
         </div>
       </Intro>
-      <Kpis
-        items={[
-          [
-            'Cluster utilization',
-            fmt(s.gpus.reduce((a, g) => a + g.utilization, 0) / 4, 1),
-            '%',
-            Activity,
-          ],
-          ['Active tasks', running, '', Layers],
-          ['Pending', tasks.length - done - running, '', Clock3],
-          ['Completed', done, '', CheckCheck],
-          [
-            'Throughput',
-            s.time_step ? fmt(done / s.time_step) : '—',
-            'tasks/step',
-            Radio,
-          ],
-        ]}
-      />
+      <div className="cluster-stats">
+        <Kpis
+          items={[
+            [
+              'Cluster utilization',
+              fmt(s.gpus.reduce((a, g) => a + g.utilization, 0) / 4, 1),
+              '%',
+              Activity,
+            ],
+            ['Active tasks', running, '', Layers],
+            ['Pending', tasks.length - done - running, '', Clock3],
+            ['Completed', done, '', CheckCheck],
+            [
+              'Throughput',
+              s.time_step ? fmt(done / s.time_step) : '—',
+              'tasks/step',
+              Radio,
+            ],
+          ]}
+        />
+        <div className="trend">
+          <div>
+            <b>Cluster utilization history</b>
+            <small>Mean across four GPUs</small>
+          </div>
+          <History samples={s.samples} />
+        </div>
+      </div>
       <div className="row section">
         <h2>Simulated GPUs</h2>
         <small>
           Step {s.time_step} / 60 · {policies[s.scheduler]}
         </small>
+        <Warnings {...props} />
       </div>
       <Devices
+        limits={props.limits}
         s={s}
         onSelect={(i) => {
           selectGpu(i);

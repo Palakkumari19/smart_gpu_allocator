@@ -90,6 +90,7 @@ export default function Console() {
     [connection, setConnection] = useState('Connecting'),
     [error, alert] = useState('');
   const [gpu, selectGpu] = useState(0);
+  const [limits, setLimits] = useState({ memory: 85, temperature: 70 });
   const [task, select] = useState(null);
   const [id, title, , Page] = pages[idx];
   const online = connection === 'Connected';
@@ -259,7 +260,15 @@ export default function Console() {
                         ? 'Finished'
                         : 'Ready'}
             </span>
-            <b>{policies[s?.scheduler] || '—'}</b>
+            <b>
+              {policies[s?.scheduler] || '—'}
+              {['marl', 'rl'].includes(s?.scheduler) && (
+                <span title="Initial Q tables · learning disabled">
+                  {' '}
+                  · Untrained
+                </span>
+              )}
+            </b>
             <a
               title="Documentation"
               aria-label="Documentation"
@@ -328,7 +337,19 @@ export default function Console() {
             {(s && online) || idx >= 5 ? (
               <Page
                 key={id}
-                {...{ s, post, go, load, task, select, show, gpu, selectGpu }}
+                {...{
+                  s,
+                  post,
+                  go,
+                  load,
+                  task,
+                  select,
+                  show,
+                  gpu,
+                  selectGpu,
+                  limits,
+                  setLimits,
+                }}
               />
             ) : (
               <p>Waiting for a live snapshot…</p>
