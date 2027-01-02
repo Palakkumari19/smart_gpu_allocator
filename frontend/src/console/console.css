@@ -1048,3 +1048,89 @@
     font-size: 11px;
   }
 }
+
+.ag .observations {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  padding-top: 18px;
+}
+.ag .observations > small {
+  line-height: 98px;
+  margin-block: -49px;
+  text-align: right;
+}
+.ag .observations .row {
+  grid-column: 2;
+  margin-top: 6px;
+  gap: 3px;
+}
+.ag .columns {
+  display: flex;
+  position: relative;
+  height: 98px;
+  border-bottom: 1px solid #53667d;
+  border-top: 1px dashed #394456;
+}
+.ag .columns button {
+  flex: 1;
+  align-items: end;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0 1px;
+}
+.ag .columns button i {
+  width: 100%;
+  background: #60a5fa;
+  border-radius: 2px 2px 0 0;
+}
+.ag .columns button:is(:hover, :focus-visible, [aria-pressed='true']) i {
+  background: #34d399;
+}
+.ag .columns output {
+  position: absolute;
+  bottom: calc(100% + 3px);
+  background: #263449;
+  color: #fff;
+  white-space: nowrap;
+  font: 12px var(--mono);
+  padding: 4px 6px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.ag .mapping {
+  padding-left: 14px;
+  border-left: 2px solid var(--mint);
+}
+.ag .mapping .legend {
+  margin: 6px 0;
+}
+.ag .mapping .legend b,
+.ag .summary-line b {
+  color: var(--ink);
+}
+.ag .research-bars > div {
+  grid-template-columns: 160px 1fr 88px;
+  padding-block: 6px;
+}
+.ag .research-bars small {
+  display: block;
+}
+.ag .research-bars strong span {
+  line-height: 20px;
+  font-size: 13px;
+}
+@media (max-width: 740px) {
+  .ag .research-bars > div {
+    grid-template-columns: 95px 1fr 68px;
+  }
+  .ag .research-bars strong span,
+  .ag .research-bars small {
+    font-size: 12px;
+  }
+  .ag .observations small,
+  .ag .columns output {
+    font-size: 11px;
+  }
+}

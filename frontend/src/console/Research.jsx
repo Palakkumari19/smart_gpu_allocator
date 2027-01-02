@@ -17,6 +17,17 @@ const names = {
   risk_aware_marl: 'Risk-aware MARL',
 };
 export default function Research() {
+  const base = study.means.filter((r) => r.regime === 'workload');
+  const cutoff = 0.8 * Math.max(...base.map((r) => r.completed_tasks));
+  const rl = base.find((r) => r.scheduler === 'rl');
+  const descriptions = {
+    risk_per_completed_task:
+      'Mean episode risk divided by max(1, completed tasks), averaged over runs. Lower is better.',
+    completed_tasks:
+      'Mean tasks finished per episode. Higher is better. Only workload-only completions determine eligibility.',
+    crash_count:
+      'Average simulated crashes per episode. Fewer crashes can reflect less executed work.',
+  };
   const [metric, set] = useState('risk_per_completed_task');
   const p = study.primary,
     rows = study.means,
@@ -25,7 +36,7 @@ export default function Research() {
     <>
       <Intro
         title="Registered study · V2"
-        text="Can risk-aware MARL reduce risk per completion at near-capacity load while maintaining useful throughput?"
+        text="Historical evaluation · October 2026 · Saved episodes at near-capacity load, independent of the live simulator."
       />
       <Kpis
         items={[
@@ -36,9 +47,21 @@ export default function Research() {
         ]}
       />
       <Panel
-        title="Primary hypothesis"
+        title="Key Findings"
         action={<b className="yellow">{p.verdict}</b>}
       >
+        <p>
+          Risk-aware MARL won {study.wins} of {p.n_pairs} matched comparisons.
+          It did not reduce risk per completed task enough to support the
+          primary hypothesis.
+        </p>
+        <p>
+          <b>Why Least Loaded?</b> A baseline needed at least 80% of the best
+          average completion count ({fmt(cutoff)} tasks). Single-agent RL had a
+          lower score ({fmt(rl.risk_per_completed_task, 6)}) but completed only{' '}
+          {fmt(rl.completed_tasks)} tasks per episode. Least Loaded had the
+          lowest score among eligible baselines.
+        </p>
         <p>
           Least Loaded achieved {fmt(p.baseline_mean, 6)} mean risk per
           completed task versus {fmt(p.treatment_mean, 6)} for risk-aware MARL.
@@ -46,6 +69,10 @@ export default function Research() {
           with a paired 95% bootstrap interval of [{fmt(p.ci_low, 6)},{' '}
           {fmt(p.ci_high, 6)}].
         </p>
+        <div className="row">
+          <b>Paired outcomes</b>
+          <small>Seeds 100–129 per row</small>
+        </div>
         <div className="pairs">
           {study.deltas.map((v, i) => (
             <i
@@ -64,8 +91,9 @@ export default function Research() {
           ))}
         </div>
         <p>
-          Green marks a MARL win. Blue marks a loss. The registered rule
-          required statistical improvement and ≥60% wins.
+          Top row · burstiest window. Bottom row · median hour. Green marks a
+          MARL win and blue a loss. The registered rule required statistical
+          improvement and ≥60% wins.
         </p>
       </Panel>
       <Panel
@@ -83,16 +111,26 @@ export default function Research() {
           />
         }
       >
+        <p>{descriptions[metric]}</p>
         <div className="legend">
-          <span className="green">Workload only</span>
-          <span className="blue">Hazard overlay</span>60 runs per bar
+          <span className="green">Top · Workload only</span>
+          <span className="blue">Bottom · Hazard overlay</span>60 runs per bar ·
+          Scale 0–{fmt(max, metric === 'risk_per_completed_task' ? 6 : 2)}
         </div>
-        <div className="rank">
+        <div className="rank research-bars">
           {rows
             .filter((x) => x.regime === 'workload')
             .map((x) => (
               <div key={x.scheduler}>
-                <span>{names[x.scheduler]}</span>
+                <span>
+                  {names[x.scheduler]}
+                  {x.completed_tasks < cutoff && (
+                    <small className="yellow">Below cutoff</small>
+                  )}
+                  {x.scheduler === p.strongest_baseline && (
+                    <small className="green">Baseline</small>
+                  )}
+                </span>
                 <div className="grouped">
                   {['workload', 'overlay'].map((k) => (
                     <i
@@ -112,7 +150,10 @@ export default function Research() {
                 </div>
                 <strong>
                   {['workload', 'overlay'].map((k) => (
-                    <span key={k}>
+                    <span
+                      key={k}
+                      className={k === 'workload' ? 'green' : 'blue'}
+                    >
                       {fmt(
                         rows.find(
                           (y) => y.regime === k && y.scheduler === x.scheduler,
