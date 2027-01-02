@@ -30,6 +30,11 @@ fs.mkdirSync(out, { recursive: true });
   let p;
   try {
     p = await page();
+    if (process.env.CHECK_CONTROLS === '1') {
+      await verifyControls(p);
+      assert.deepEqual(errors, []);
+      return;
+    }
     const other = await page();
     const click = async (text) =>
       p.getByRole('button', { name: text, exact: true }).first().click();
@@ -153,3 +158,173 @@ fs.mkdirSync(out, { recursive: true });
   console.error(String(e).slice(0, 700));
   process.exitCode = 1;
 });
+async function verifyControls(p) {
+  const click = (name) =>
+    p.getByRole('button', { name, exact: true }).first().click();
+  const nav = async (id) => {
+    if (p.viewportSize().width <= 900) await click('Open navigation');
+    await p.locator('nav a[href="/' + id + '"]').click();
+    await p.locator('main h1').waitFor();
+  };
+  const choose = (title, value) =>
+    p.getByRole('combobox', { name: title, exact: true }).selectOption(value);
+  const wait = (text) => p.getByText(text, { exact: true }).first().waitFor();
+  const command = async (name) => {
+    const [r] = await Promise.all([
+      p.waitForResponse((response) => response.request().method() === 'POST'),
+      click(name),
+    ]);
+    assert.equal(r.ok(), true, name + ' ' + r.status());
+  };
+  const shot = async (name) => {
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await p.screenshot({ path: out + '/' + name + '.png', fullPage: true });
+  };
+  await wait('No history');
+  await shot('empty');
+  await click('Toggle sidebar');
+  await click('Toggle sidebar');
+  await p.locator('main').getByRole('button', { name: 'Guided tour' }).click();
+  for (let j = 0; j < 5; j++) await click('Next');
+  await click('Finish');
+  await nav('overview');
+  await p.locator('.warnings summary').click();
+  await choose('VRAM warning', '70');
+  await choose('Temperature warning', '50');
+  await p.locator('.warnings summary').click();
+  await nav('simulator');
+  assert.equal(await p.locator('select').count(), 3);
+  for (const [k, label] of Object.entries({
+    fcfs: 'FCFS',
+    round_robin: 'Round Robin',
+    least_loaded: 'Least Loaded',
+    random: 'Random',
+    rl: 'Single-agent RL',
+    marl: 'Risk-aware MARL',
+  })) {
+    await choose('Scheduler', k);
+    await p.locator('header b').filter({ hasText: label }).waitFor();
+    assert.equal(
+      (await p.locator('header').innerText()).includes('Untrained'),
+      ['marl', 'rl'].includes(k),
+    );
+  }
+  await choose('Individual task', 'Extreme');
+  await command('Submit task');
+  await p.locator('.phase.Queued').first().waitFor();
+  await command('Step');
+  await wait('Step 1');
+  await nav('overview');
+  await wait('1 reading');
+  await wait('High VRAM');
+  assert.equal(await p.locator('.usage polyline').count(), 0);
+  await command('Step');
+  await p.locator('.cluster-plot polyline').waitFor({ state: 'attached' });
+  const points = await p
+    .locator('.usage polyline')
+    .evaluateAll((nodes) => nodes.map((el) => el.points[1].y));
+  const avg = await p
+    .locator('.cluster-plot polyline')
+    .evaluate((el) => el.points[1].y);
+  assert.equal(points.length, 4);
+  assert.ok(Math.abs(points.reduce((a, b) => a + b) / 4 - avg) < 0.001);
+  await p.locator('.lanes button').first().click();
+  await p
+    .locator('.cursor-key')
+    .filter({ hasText: /^Step 2$/ })
+    .waitFor();
+  await wait('Running');
+  await command('Reset');
+  await wait('Start');
+  await choose('Intensity', '12');
+  await command('Start new sample');
+  await wait('Pause');
+  await command('Pause');
+  await command('Reset');
+  await wait('Start');
+  await choose('Intensity', '6');
+  await command('Start new sample');
+  await p.locator('.completion').first().waitFor({ timeout: 75000 });
+  await shot('comparison');
+  await command('Replay');
+  await wait('Pause');
+  await command('Pause');
+  await nav('faults');
+  await command('Prepare recovery drill');
+  await p
+    .locator('.cursor-key')
+    .filter({ hasText: /^Step 2$/ })
+    .waitFor();
+  await command('Preempt & retry');
+  await wait('Released for retry');
+  await command('Recover');
+  await command('Quarantine');
+  await wait('Quarantined');
+  await command('Recover');
+  await command('Fail GPU');
+  await wait('Recovering');
+  await command('Recover');
+  await command('Queue 7.5 GB task');
+  await nav('workloads');
+  await click('UCI video');
+  await wait('Preview · UCI video');
+  await choose('Intensity', '24');
+  await choose('Next run scheduler', 'fcfs');
+  await p.locator('.columns button').nth(23).hover();
+  assert.match(await p.locator('output').first().innerText(), /Record 24/);
+  await p.locator('.columns button').nth(23).click();
+  await p.getByText(/^Record 24 · Select/).waitFor();
+  await choose('Intensity', '6');
+  await p.locator('summary').first().click();
+  await p.locator('.columns button').last().focus();
+  await p.locator('summary').nth(1).click();
+  await shot('preview');
+  await command('Start new replay');
+  await wait('Active · UCI video / FCFS');
+  await click('BurstGPT');
+  await wait('Preview · BurstGPT');
+  await wait('Active · UCI video / FCFS');
+  await nav('research');
+  await wait('Key Findings');
+  for (const key of [
+    'crash_count',
+    'completed_tasks',
+    'risk_per_completed_task',
+  ]) {
+    await choose('Metric', key);
+    assert.equal(await p.locator('.grouped i').count(), 12);
+  }
+  await wait('Below cutoff');
+  await wait('REJECTED');
+  await nav('benchmarks');
+  for (const field of [
+    'Algorithm',
+    'Window',
+    'Workload',
+    'Seed',
+    'Target ρ',
+    'Metric',
+  ]) {
+    await p
+      .getByRole('combobox', { name: field, exact: true })
+      .selectOption({ index: 1 });
+  }
+  await p.locator('summary').first().click();
+  await p.locator('th button').first().click();
+  await nav('architecture');
+  for (const node of await p.locator('.graph button').all()) await node.click();
+  await p.setViewportSize({ width: 390, height: 844 });
+  await nav('workloads');
+  await click('BurstGPT');
+  await choose('Intensity', '24');
+  await p.locator('.columns button').first().click();
+  await p.locator('.columns button').nth(23).click();
+  await shot('mobile-tooltip');
+  assert.equal(
+    await p.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+    0,
+  );
+  console.log(
+    'history, alerts, guide, scheduler, timeline, runs, fault controls, record inspection, analytics and navigation OK',
+  );
+}
