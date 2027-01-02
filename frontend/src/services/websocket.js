@@ -1,3 +1,7 @@
+export const base =
+  import.meta.env.VITE_PUBLIC_DEMO === 'true' ? '' : '/console-api';
+const consoleView =
+  import.meta.env.VITE_PUBLIC_DEMO === 'true' || location.pathname !== '/local';
 class WebSocketService {
   constructor() {
     this.ws = null;
@@ -11,14 +15,11 @@ class WebSocketService {
   }
 
   getWebSocketUrl() {
-    if (typeof window === 'undefined') return 'ws://localhost:8000/ws';
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const host = window.location.hostname || 'localhost';
-    const port = window.location.port !== '8000' ? '8000' : window.location.port;
-    return `${protocol}//${host}:${port}/ws`;
+    return `${protocol}//${window.location.host}${consoleView ? base : ''}/ws`;
   }
 
-  connect(onMessage, onStatusChange) {
+  async connect(onMessage, onStatusChange) {
     this.onMessageCallback = onMessage;
     this.onStatusCallback = onStatusChange;
     this.isExplicitDisconnect = false;
@@ -28,7 +29,11 @@ class WebSocketService {
       this.reconnectTimer = null;
     }
 
-    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
+    if (
+      this.ws &&
+      (this.ws.readyState === WebSocket.OPEN ||
+        this.ws.readyState === WebSocket.CONNECTING)
+    ) {
       return;
     }
 
@@ -39,6 +44,19 @@ class WebSocketService {
     const url = this.getWebSocketUrl();
 
     try {
+      if (consoleView) {
+        // StrictMode can mount twice. Share one session bootstrap request.
+        this.bootstrap ??= fetch(base + '/api/session', {
+          method: 'POST',
+          body: '{}',
+          signal: AbortSignal.timeout(15000),
+        }).finally(() => {
+          this.bootstrap = null;
+        });
+        const response = await this.bootstrap;
+        if (this.isExplicitDisconnect || this.ws) return;
+        if (!response.ok) throw new Error('Demo busy');
+      }
       this.ws = new WebSocket(url);
     } catch (err) {
       console.error('WebSocket initial connection failed:', err);
@@ -58,7 +76,8 @@ class WebSocketService {
       try {
         const payload = JSON.parse(event.data);
         // Handle both Bit 7 typed envelope ({ type, data }) and legacy top-level payload
-        const data = (payload && payload.data) ? { ...payload.data, ...payload } : payload;
+        const data =
+          payload && payload.data ? { ...payload.data, ...payload } : payload;
         if (this.onMessageCallback) {
           this.onMessageCallback(data, payload);
         }
@@ -72,6 +91,12 @@ class WebSocketService {
     };
 
     this.ws.onclose = (event) => {
+      if (event.target !== this.ws) return;
+      this.ws = null;
+      if (event.code === 4001) {
+        this.onStatusCallback?.('Session expired. Refresh to restart.');
+        return;
+      }
       console.log(`WebSocket disconnected (code: ${event.code})`);
       if (this.onStatusCallback) {
         this.onStatusCallback('Disconnected');
@@ -92,8 +117,15 @@ class WebSocketService {
 
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
-      this.reconnectDelay = Math.min(this.reconnectDelay * this.backoffMultiplier, this.maxReconnectDelay);
-      if (!this.isExplicitDisconnect && this.onMessageCallback && this.onStatusCallback) {
+      this.reconnectDelay = Math.min(
+        this.reconnectDelay * this.backoffMultiplier,
+        this.maxReconnectDelay,
+      );
+      if (
+        !this.isExplicitDisconnect &&
+        this.onMessageCallback &&
+        this.onStatusCallback
+      ) {
         this.connect(this.onMessageCallback, this.onStatusCallback);
       }
     }, delay);

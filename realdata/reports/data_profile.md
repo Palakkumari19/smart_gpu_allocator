@@ -108,3 +108,12 @@ The empirical findings directly inform realistic task generation in [`realdata/`
 1. **Memory & Duration Distributions**: UCI `umem` and `utime` percentiles map directly into `EnhancedTask.memory_required` (1–8 GB) and `EnhancedTask.execution_time` (simulation steps).
 2. **Burst Arrival Patterns**: BurstGPT hourly percentiles provide real-world arrival rate multipliers across off-peak, steady-state, and extreme burst regimes.
 3. **Empirical Risk Signals**: Real failure spikes (such as Hour 1236 with 62% failure rate) enable calibrated fault overlays via `gpu.inject_fault()` to test how effectively Risk-Aware MARL protects against cascading cluster outages compared to traditional baselines.
+
+## Dashboard replay extracts
+
+The offline [exporter](../../scripts/export_dashboard.py) reads the two local source files with the original loaders and quantile mappers. It exports selected numeric columns and derived task fields only. Both datasets are available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The dashboard changes the records by sampling, mapping and rescaling time.
+
+- [Wang et al., BurstGPT, KDD 2025](https://doi.org/10.1145/3711896.3737413). The [publisher repository](https://github.com/HPMLL/BurstGPT) defines timestamps in seconds. The dashboard takes zero-based rows 20000–20023 of BurstGPT_1, orders them by submission time and compresses relative seconds to offsets 0–10. Request and response tokens are observed. VRAM and steps are estimates. A zero response is a proxy used in the study and cannot identify physical GPU faults.
+- [Deneke, Online Video Characteristics and Transcoding Time Dataset, UCI, 2014](https://doi.org/10.24432/C58C9K). The mapper uses CPU memory and CPU execution time from the 68,784 transcoding records. The dashboard takes 24 rows with pandas random state 42 and models two arrivals per step. Neither arrival timing nor GPU consumption was observed.
+
+Intensity selects the first 6, 12 or 24 mapped rows. Replays reuse those arrivals and requests, without fixing every stochastic simulator event. The historical hazard overlay belongs to the saved experiments. Missing local source data prevents regeneration and never triggers a synthetic substitution.

@@ -10,14 +10,8 @@ import Bit8Dashboard from './components/Bit8Dashboard';
 import ResearchBenchmarking from './components/ResearchBenchmarking';
 
 // ─── API BASE URL ────────────────────────────────────────────────────────────
-const getApiUrl = () => {
-  if (typeof window === 'undefined') return 'http://localhost:8000';
-  const protocol = window.location.protocol;
-  const host = window.location.hostname || 'localhost';
-  const port = window.location.port !== '8000' ? '8000' : window.location.port;
-  return `${protocol}//${host}:${port}`;
-};
-const API = getApiUrl();
+const API = '';
+const demo = import.meta.env.VITE_PUBLIC_DEMO === 'true';
 
 // ─── COLOR & BADGE HELPERS ──────────────────────────────────────────────────
 const GPU_COLORS = ['#22d3ee', '#a78bfa', '#34d399', '#fb923c'];
@@ -167,7 +161,7 @@ function RiskRadarChart({ components, gpuLabel }) {
   if (!components || Object.keys(components).length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-48 text-slate-600 text-xs gap-1">
-        <span>📊</span>
+
         <span>No risk telemetry yet. Start simulation to inspect live risk factors.</span>
       </div>
     );
@@ -220,6 +214,9 @@ export default function App() {
   const [tasksList, setTasksList] = useState([]);
   const [lastUpdatedTime, setLastUpdatedTime] = useState(() => new Date().toLocaleTimeString());
   const [scheduler, setScheduler] = useState('marl');
+  const [step, setStep] = useState(null);
+  const [notice, setNotice] = useState('');
+  const [results, setResults] = useState([]);
   const [speed, setSpeed] = useState('Medium');
   const [systemStatus, setSystemStatus] = useState('Disconnected');
   const [isRunning, setIsRunning] = useState(false);
@@ -299,10 +296,26 @@ export default function App() {
 
   // ── WebSocket Connection & Event Handler ───────────────────────────────────
   useEffect(() => {
-    fetchInitialSnapshots();
+    if (!demo) fetchInitialSnapshots();
 
     wsService.connect((data, raw) => {
       setLastUpdatedTime(new Date().toLocaleTimeString());
+
+      if (demo) {
+        setStep(data.time_step);
+        setScheduler(data.scheduler);
+        setTasksList(data.tasks);
+        setLogs(data.events);
+        setMarlDecision(data.last_marl_decision?.decision_id ? data.last_marl_decision : null);
+        setDecisionHistory(data.risk_monitoring.recent_decisions);
+        setRiskHistory(data.risk_monitoring.history);
+        setRiskSummary(data.risk_monitoring.summary);
+        setGpus(data.gpus);
+        setMetrics(data.metrics);
+        setIsRunning(data.running);
+        setResults(data.comparisons);
+        return;
+      }
 
       // 0. Real-time task state updates
       if (data.tasks && Array.isArray(data.tasks)) {
@@ -352,7 +365,7 @@ export default function App() {
         setGpus(data.gpus.map(g => ({ ...g, memory: g.memory ?? 0 })));
       }
       // 2. Metrics & Execution status
-      if (data.metrics) setMetrics(data.metrics);
+      if (data.metrics) setMetrics({ ...data.metrics, step: data.time_step });
       if (data.running !== undefined) setIsRunning(data.running);
       if (data.video_queue) setVideoQueue(data.video_queue);
 
@@ -432,6 +445,8 @@ export default function App() {
       }
     }, setSystemStatus);
 
+    if (demo) return () => wsService.disconnect();
+
     // Periodic safety sync (every 5 seconds) to ensure fresh snapshot
     const syncInterval = setInterval(() => {
       fetch(`${API}/api/tasks?limit=50`)
@@ -464,13 +479,18 @@ export default function App() {
   // ── Control Helpers ────────────────────────────────────────────────────────
   const post = async (endpoint, body = {}) => {
     try {
-      await fetch(`${API}${endpoint}`, {
+      setNotice('');
+      const response = await fetch(`${API}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
+      if (!response.ok) {
+        const error = await response.json();
+        setNotice(typeof error.detail === 'string' ? error.detail : 'Command rejected');
+      }
     } catch (err) {
-      console.error('API Error:', err);
+      setNotice('Connection interrupted. Retry when connected.');
     }
   };
 
@@ -584,7 +604,7 @@ export default function App() {
               </h1>
             </div>
             <p className="text-xs text-slate-400 font-medium">
-              Real-Time Risk-Aware MARL Scheduling & Distributed Hardware Telemetry
+              Simulated GPU cluster · Live scheduling and risk telemetry
             </p>
           </div>
         </div>
@@ -600,8 +620,8 @@ export default function App() {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              <span>🌟</span>
-              <span>FULL DASHBOARD</span>
+
+              <span>Dashboard</span>
             </button>
             <button
               onClick={() => setActiveTab('monitor')}
@@ -611,9 +631,10 @@ export default function App() {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              <span>🛡️</span>
+
               <span>Risk & MARL Monitor</span>
             </button>
+            {!demo && <>
             <button
               onClick={() => setActiveTab('workload')}
               className={`px-3 py-1.5 rounded-lg font-semibold transition-all flex items-center gap-1.5 ${
@@ -622,7 +643,7 @@ export default function App() {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              <span>🎬</span>
+
               <span>Video Hub & Allocator</span>
             </button>
             <button
@@ -633,7 +654,7 @@ export default function App() {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              <span>⚡</span>
+
               <span>Unified Command</span>
             </button>
             <button
@@ -644,9 +665,10 @@ export default function App() {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              <span>🔬</span>
+
               <span>Research Benchmarks</span>
             </button>
+            </>}
           </div>
 
           <div className="flex items-center gap-2">
@@ -665,8 +687,35 @@ export default function App() {
         </div>
       </header>
 
+      {demo && (
+        <section className="glass-panel rounded-2xl p-4 text-sm text-slate-300 space-y-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <strong className="text-cyan-300">CPU demo · Simulated GPUs</strong>
+            <label>Scheduler
+              <select aria-label="Scheduler" className="ml-2 bg-slate-900 border border-cyan-500/40 p-1 rounded"
+                value={scheduler} disabled={step !== 0 || systemStatus !== 'Connected'}
+                onChange={e => applyScheduler(e.target.value)}>
+                {Object.entries({marl: 'MARL', rl: 'Single RL', fcfs: 'FCFS', round_robin: 'Round Robin',
+                  least_loaded: 'Least Loaded', random: 'Random'}).map(([key, name]) =>
+                  <option key={key} value={key}>{name}</option>)}
+              </select>
+            </label>
+            <span>Step {step ?? '—'}/60 · {tasksList.length}/24 tasks</span>
+          </div>
+          <p>Start with an empty queue to replay six sample tasks. Reset and choose another scheduler to compare runs.
+            You can also submit individual tasks. Sessions expire after five minutes of inactivity.</p>
+          <p className="text-xs text-slate-400">Policies use initial values with learning off. Uploads, training and research benchmarks are available locally.</p>
+          {results.length > 0 && <div className="flex flex-wrap gap-3 text-xs text-cyan-200">
+            <strong>Recent sample runs</strong>
+            {results.map((run, index) => <span key={index}>{run.scheduler.toUpperCase().replaceAll('_', ' ')} · {run.completed}/6 completed in {run.steps} steps</span>)}
+          </div>}
+          {systemStatus !== 'Connected' && <p role="status">Waiting for the simulator. A cold start can take a minute. {systemStatus}</p>}
+        </section>
+      )}
+      {notice && <p role="alert" className="text-amber-300">{notice}</p>}
+
       {/* ── BIT 8 MASTER DASHBOARD SECTION ─────────────────────────────────── */}
-      {activeTab === 'bit8' && (
+      {activeTab === 'bit8' && (!demo || (step !== null && systemStatus === 'Connected')) && (
         <Bit8Dashboard
           gpus={gpus}
           metrics={metrics}
@@ -694,7 +743,8 @@ export default function App() {
                 body: JSON.stringify(taskParams),
               });
               const data = await res.json();
-              if (res.ok) {
+              if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Task rejected');
+              if (!demo) {
                 fetchInitialSnapshots();
               }
               return data;
@@ -715,12 +765,11 @@ export default function App() {
       )}
 
       {/* ── REAL-TIME RISK & SCHEDULING MONITOR SECTION ──────────────────────── */}
-      {(activeTab === 'monitor' || activeTab === 'unified') && (
+      {(!demo || (step !== null && systemStatus === 'Connected')) && (activeTab === 'monitor' || activeTab === 'unified') && (
         <div className="space-y-4 animate-fadeIn">
           {/* Section Header */}
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 px-1">
             <div className="flex items-center gap-2">
-              <span className="text-cyan-400 text-lg">🛡️</span>
               <h2 className="text-base sm:text-lg font-bold text-slate-100 tracking-tight">
                 REAL-TIME RISK & SCHEDULING MONITOR
               </h2>
@@ -749,7 +798,6 @@ export default function App() {
               sub={getRiskLabel(riskSummary.cluster_avg_risk ?? 0)}
               denominator="Across 4 active GPUs"
               accent={riskSummary.cluster_avg_risk >= 0.75 ? 'rose' : riskSummary.cluster_avg_risk >= 0.5 ? 'amber' : 'cyan'}
-              icon="📉"
               alertBadge={riskSummary.cluster_avg_risk >= 0.75 ? 'HIGH RISK' : null}
             />
             <MetricCard
@@ -758,7 +806,6 @@ export default function App() {
               sub={`GPU ${riskSummary.max_risk_gpu_id || 1} (${getRiskLabel(riskSummary.max_gpu_risk ?? 0)})`}
               denominator="Peak failure vulnerability"
               accent={riskSummary.max_gpu_risk >= 0.85 ? 'rose' : riskSummary.max_gpu_risk >= 0.75 ? 'amber' : 'cyan'}
-              icon="🔥"
               alertBadge={riskSummary.max_gpu_risk >= 0.85 ? 'QUARANTINE' : riskSummary.max_gpu_risk >= 0.75 ? 'WARNING' : null}
             />
             <MetricCard
@@ -767,15 +814,13 @@ export default function App() {
               sub="Impact units / task"
               denominator="EFC = P(fail) × Task Severity"
               accent="purple"
-              icon="⚖️"
             />
             <MetricCard
               label="Risk-Affected Decisions"
               value={riskSummary.risk_affected_decisions ?? 0}
-              sub="Ranking/Selection Pivots"
+              sub={demo ? 'Recent step snapshots with penalties' : 'Ranking/Selection Pivots'}
               denominator="Live MARL bidding penalty"
               accent="amber"
-              icon="🧠"
             />
             <MetricCard
               label="Quarantines / Cooldowns"
@@ -783,16 +828,14 @@ export default function App() {
               sub="Quarantined / Cooldown"
               denominator="Fail-safe isolation protection"
               accent={riskSummary.quarantined_count > 0 ? 'rose' : riskSummary.cooldown_count > 0 ? 'amber' : 'emerald'}
-              icon="🛡️"
               alertBadge={riskSummary.quarantined_count > 0 ? 'ACTIVE ISOLATION' : null}
             />
             <MetricCard
               label="Scheduling Success Rate"
-              value={`${(riskSummary.scheduling_success_rate ?? 100.0).toFixed(1)}%`}
+              value={riskSummary.scheduling_success_rate == null ? '—' : `${riskSummary.scheduling_success_rate.toFixed(1)}%`}
               sub="Accepted & Completed"
               denominator="Denominator: Submitted Tasks"
               accent="emerald"
-              icon="🎯"
             />
           </div>
 
@@ -802,7 +845,6 @@ export default function App() {
             <div className="col-span-12 lg:col-span-8 glass-panel p-4 space-y-3 border border-white/10">
               <div className="flex justify-between items-center">
                 <div className="flex items-center gap-2">
-                  <span className="text-cyan-400">📈</span>
                   <h3 className="text-sm font-bold text-slate-100">
                     Live Cluster Risk & Expected Failure Cost (EFC) Rolling Trajectory
                   </h3>
@@ -862,7 +904,6 @@ export default function App() {
             <div className="col-span-12 lg:col-span-4 glass-panel p-4 space-y-3 border border-white/10 flex flex-col justify-between">
               <div className="flex justify-between items-center">
                 <div className="flex items-center gap-2">
-                  <span className="text-cyan-400">🔬</span>
                   <h3 className="text-sm font-bold text-slate-100">
                     Risk-Factor Breakdown — GPU {activeGpu.id}
                   </h3>
@@ -909,7 +950,7 @@ export default function App() {
           <div className="space-y-2">
             <div className="flex justify-between items-center px-1">
               <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-                <span>🖥️</span> Per-GPU Hardware Health & Eligibility Matrix (Click GPU to Drill Down)
+                 Per-GPU Hardware Health & Eligibility Matrix (Click GPU to Drill Down)
               </h3>
               <span className="text-[10px] text-slate-500">Live 4-GPU Partition Telemetry</span>
             </div>
@@ -938,7 +979,7 @@ export default function App() {
                         <span className="font-black text-slate-100 text-sm">GPU {gpu.id}</span>
                         {isAssigned && (
                           <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold">
-                            ✓ LAST ALLOCATED
+                             LAST ALLOCATED
                           </span>
                         )}
                       </div>
@@ -1008,7 +1049,6 @@ export default function App() {
             <div className="col-span-12 lg:col-span-7 glass-panel p-4 space-y-3 border border-emerald-500/20">
               <div className="flex justify-between items-center border-b border-white/10 pb-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-emerald-400">🧠</span>
                   <h3 className="text-sm font-bold text-slate-100">
                     Latest MARL Decision Deep-Dive & Candidate Score Decomposition
                   </h3>
@@ -1111,7 +1151,7 @@ export default function App() {
                         <tbody className="divide-y divide-white/5">
                           {candidateScoresData.map((c) => (
                             <tr key={c.gpu_id} className={c.isSelected ? 'bg-emerald-500/10 text-emerald-300 font-bold' : 'text-slate-300'}>
-                              <td className="p-2">{c.label} {c.isSelected ? '✓' : ''}</td>
+                              <td className="p-2">{c.label} {c.isSelected ? 'Selected' : ''}</td>
                               <td className="p-2">
                                 <span className={`text-[9px] px-1.5 py-0.5 rounded ${
                                   c.eligible ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'
@@ -1153,7 +1193,6 @@ export default function App() {
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center h-48 text-slate-500 text-xs gap-1">
-                  <span className="text-2xl">🎯</span>
                   <span>Awaiting initial scheduling decision. Submit a video or start simulation.</span>
                 </div>
               )}
@@ -1164,7 +1203,6 @@ export default function App() {
               <div>
                 <div className="flex justify-between items-center border-b border-white/10 pb-2 mb-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-amber-400">⚡</span>
                     <h3 className="text-sm font-bold text-slate-100">
                       Risk Events & Execution Timeline
                     </h3>
@@ -1244,7 +1282,7 @@ export default function App() {
             {/* Simulation Controls */}
             <div className="glass-panel p-4 space-y-3 border border-white/10">
               <h3 className="text-sm font-bold text-slate-100 border-b border-white/10 pb-2 flex items-center gap-2">
-                <span>⚙️</span> Simulation Controls & Schedulers
+                 Simulation Controls & Schedulers
               </h3>
 
               <div className="grid grid-cols-2 gap-2">
@@ -1310,7 +1348,7 @@ export default function App() {
             <div className="glass-panel p-4 space-y-2 border border-white/10">
               <div className="flex justify-between items-center border-b border-white/10 pb-2">
                 <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-                  <span>📂</span> Video Task Arrival Queue
+                   Video Task Arrival Queue
                 </h3>
                 <span className="text-xs font-mono font-bold text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/30">
                   {videoQueue.length} queued
@@ -1347,7 +1385,6 @@ export default function App() {
             {/* Upload Section */}
             <section className="glass-panel p-4 space-y-3 border border-cyan-500/30">
               <div className="flex items-center gap-2">
-                <span className="text-cyan-400 text-lg">🎬</span>
                 <h3 className="text-sm font-bold text-slate-100">DYNAMIC VIDEO WORKLOAD INGESTION</h3>
               </div>
 
@@ -1360,7 +1397,6 @@ export default function App() {
                   onClick={() => fileInputRef.current?.click()}
                   className="md:col-span-6 border-2 border-dashed border-white/10 rounded-2xl p-5 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-cyan-500/50 hover:bg-slate-950/40 transition-all text-center"
                 >
-                  <span className="text-3xl">📁</span>
                   <p className="text-xs text-slate-300 font-medium">
                     Drag & drop video or <span className="text-cyan-400 underline font-bold">browse</span>
                   </p>
@@ -1382,7 +1418,7 @@ export default function App() {
                       <div className="flex justify-between">
                         <span className="text-slate-400">Status:</span>
                         <span className={uploading ? 'text-amber-400 font-bold animate-pulse' : 'text-emerald-400 font-bold'}>
-                          {uploading ? '⏳ Analyzing & Ingesting...' : '✅ Ready to Schedule'}
+                          {uploading ? '⏳ Analyzing & Ingesting...' : ' Ready to Schedule'}
                         </span>
                       </div>
                     </div>
@@ -1403,7 +1439,7 @@ export default function App() {
                     disabled={!uploadedVideo || uploading}
                     className="w-full bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold py-2.5 rounded-xl text-xs transition-all shadow-lg shadow-cyan-600/20 flex items-center justify-center gap-2"
                   >
-                    {uploading ? '⏳ Ingesting Video Workload...' : '🚀 Ingest & Schedule via Risk-Aware MARL'}
+                    {uploading ? '⏳ Ingesting Video Workload...' : ' Ingest & Schedule via Risk-Aware MARL'}
                   </button>
                 </div>
               </div>

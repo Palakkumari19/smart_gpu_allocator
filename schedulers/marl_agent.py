@@ -459,6 +459,7 @@ class MARLManager:
             "label": f"GPU {gpu.id}",
             "eligible": is_eligible,
             "ineligible_reason": ineligible_reason,
+            "state_bins": [int(value) for value in state],
             "q_value": round(q_value, 4),
             "q_contribution": round(q_contribution, 4),
             "perf_score": round(perf_score, 4),

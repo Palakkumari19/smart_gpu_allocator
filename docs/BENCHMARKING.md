@@ -16,3 +16,20 @@ A failed simulation step stops the synthetic run and logs its run ID and step. E
 The store replaces individual files atomically and publishes the index last. An interrupted run can leave unindexed artifacts. This is not a multi-file transaction. Use a single writer per result directory.
 
 Both runners now wait for placement queues, device queues, running tasks and paused work to drain after the last arrival, subject to the step limit. Previously, a final task could be omitted during device warmup. This can change completion counts and makespan for new runs. The single-task regression completes at step two after one warmup step.
+
+## Console evidence and reproducibility
+
+With development dependencies installed, run `python -m pytest tests/test_console.py -q` to compare the committed extracts with the source runs. Run `python -m v2.primary` to recompute the primary statistic. After acquiring the raw datasets, `python -m scripts.export_dashboard` regenerates the three compact JSON files. Inspect the diff before accepting an update.
+
+| View | Source | Aggregation |
+|---|---|---|
+| Trace replay | [Workload](../realdata/results/realdata_runs_workload_20261030_133854.csv) and [overlay](../realdata/results/realdata_runs_overlay_20261030_134603.csv) | Two windows × three nominal loads × five seeds × six schedulers in each regime. Earlier pilot files are excluded. |
+| Stress scenarios | [Runner](../benchmarking/benchmark_risk_aware_marl.py) and [summary](../results/metrics/07_seven_scenario_completion.csv) | Seven scenarios × four schedulers × seeds 101–103. The exporter parses the per-seed breakdown in the saved runner log. |
+| Synthetic | [Run table](../benchmarking/results/experiment_bench_1793366834_72b892_runs.csv) | Six schedulers × three repetitions with 35 tasks. Wall-clock timing is host dependent. |
+| Registered study | [Design](../realdata/PREREGISTRATION_V2.md) and [paired calculation](../v2/primary.py) | Six policies × 30 seeds × two windows × three design conditions × three loads × two regimes. |
+
+V1 base completions per episode were 563/30 for risk-aware MARL and 190/30 for single-agent RL. Risk-blind MARL averaged 19.00. The V1 risk column is a terminal snapshot, and its utilization and throughput placeholders are omitted. Avoid comparing the units across suites.
+
+Concurrent scheduling used four submitting threads, ten jobs each. The workers joined before the 15 active steps. Completion means finished jobs divided by submitted jobs. For the risk-aware policy the active counts were 38, 39 and 39, against Round Robin's 37, 35 and 36. The log's completed-count column includes ten extra drain steps. The dashboard uses the active percentage column for the headline and labels drain measurements separately. Its per-seed figures have the source log's precision.
+
+V2 measures mean simulated risk divided by at least one completion per episode. Select the lowest-risk eligible baseline after the 80% throughput screen and pair by window and seed. Positive baseline-minus-treatment differences favor MARL. A 2,000-resample paired bootstrap with seed zero gives a 95% interval of [−0.000554, −0.000317]. Six wins among 60 pairs fall below the required 60%. Earlier task-count results against specific baselines and this negative risk-efficiency result answer different questions.

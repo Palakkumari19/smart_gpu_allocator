@@ -33,3 +33,29 @@ Use only trusted local files. CORS is permissive, execution requests can referen
 POST `/api/benchmarks/run` accepts a nonempty list of distinct schedulers. Supported workload profiles are `mixed`, `light_heavy`, `extreme_heavy` and `burst`. Unknown profiles, duplicate policies and invalid seed ranges return 422 before execution. Ablation requests accept 5–300 tasks and 1–10 repetitions. Each repetition uses an unsigned 32-bit seed.
 
 The synthetic stream uses a private random generator per seed. This keeps the existing task sequence reproducible during concurrent generation. Compare task attributes and placement outcomes across repeats. Wall-clock latency, timestamps and experiment IDs vary.
+
+## Isolated console API
+
+The Docker app serves the following paths directly. Local Vite prefixes them with `/console-api` to reach the bounded app mounted on the local server. Unprefixed local requests still operate the shared research server.
+
+First send `POST /api/session` with a same-origin browser request. Keep its HttpOnly cookie. Connect to `/ws` or `/ws/simulation` with the same cookie and origin. Initial and changed snapshots contain the current simulation. An idle close with code 4001 requires a refresh.
+
+| Method | Path | Behavior |
+|---|---|---|
+| GET | `/health` | Readiness without allocating state |
+| POST | `/api/tasks` | Queue an individual task, up to 8 GB and 12 steps |
+| POST | `/api/replay` | Replace the current queue with a named preset |
+| POST | `/api/fault/{index}/{action}` | Apply one intervention, then pause |
+| POST | `/start`, `/pause`, `/step`, `/reset` | Control only this session |
+| POST | `/set-scheduler` | Change policy before stepping |
+| GET | `/api/status` | Full snapshot including task histories and latest bid per task |
+
+Example replay body
+
+```json
+{"source":"burst","size":12,"scheduler":"marl","run":true}
+```
+
+Sources are `sample`, `burst` and `video`. Sizes are 6, 12 or 24. The six policy IDs are `marl`, `rl`, `fcfs`, `least_loaded`, `round_robin` and `random`. Set `run` to false to prepare a paused replay. Fault indexes 0–3 correspond to GPU labels 1–4. Actions are `thermal`, `crash`, `quarantine`, `migrate` and `recover`. A run allows 12 interventions. Unavailable extracts return 503. Invalid inputs return 422, unavailable actions 409 and rate limits 429.
+
+The task timeline uses simulation steps. A positive track value identifies a device that advanced execution. Null means waiting and −1 means suspended. Arrival is the boundary before processing. Initial waiting equals first execution step minus arrival minus one. Wall-clock fields belong to the host. Use `execution_steps` for the mapped duration.

@@ -2,12 +2,12 @@ import React, { useState, useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 
 const STAGES = [
-  { id: 'SUBMITTED', label: 'Submitted', color: '#64748b', icon: '📥' },
+  { id: 'SUBMITTED', label: 'Submitted', color: '#64748b', icon: '' },
   { id: 'QUEUED', label: 'Queued', color: '#38bdf8', icon: '⏳' },
-  { id: 'SCHEDULED', label: 'Scheduled', color: '#a78bfa', icon: '🧭' },
-  { id: 'RUNNING', label: 'Running', color: '#34d399', icon: '⚡' },
-  { id: 'COMPLETED', label: 'Completed', color: '#10b981', icon: '✅' },
-  { id: 'FAILED', label: 'Failed / Rejected', color: '#f43f5e', icon: '❌' },
+  { id: 'SCHEDULED', label: 'Scheduled', color: '#a78bfa', icon: '' },
+  { id: 'RUNNING', label: 'Running', color: '#34d399', icon: '' },
+  { id: 'COMPLETED', label: 'Completed', color: '#10b981', icon: '' },
+  { id: 'FAILED', label: 'Failed / Rejected', color: '#f43f5e', icon: '' },
 ];
 
 const getStatusBadge = (status) => {
@@ -135,7 +135,6 @@ export default function DynamicTaskGraph({
       {/* Title & Pipeline Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-white/10 pb-3">
         <div className="flex items-center gap-2">
-          <span className="text-cyan-400 text-lg">🔄</span>
           <div>
             <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider">
               Dynamic Task Lifecycle Graph & State Progression
@@ -178,7 +177,7 @@ export default function DynamicTaskGraph({
               </div>
               <div className="flex items-center gap-1 text-[9px] text-slate-500 font-mono">
                 <span>Stage {idx + 1}</span>
-                {idx < 4 && <span>➔</span>}
+                {idx < 4 && <span aria-hidden="true">→</span>}
               </div>
             </button>
           );

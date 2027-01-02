@@ -1,0 +1,17 @@
+**
+!.github/ci-constraints.txt
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/*.config.js
+!frontend/src/**/*.js
+!frontend/src/**/*.jsx
+!frontend/src/**/*.css
+!simulation/*.py
+!schedulers/*.py
+!workload/*.py
+!backend/__init__.py
+!backend/demo.py
+!backend/dashboard.py
+!backend/live.py
+!frontend/src/console/data/*.json

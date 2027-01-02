@@ -1,10 +1,22 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import App from './App';
+import React, { lazy, Suspense } from 'react';
+import { createRoot } from 'react-dom/client';
+import '@fontsource-variable/inter/index.css';
+import '@fontsource-variable/jetbrains-mono/index.css';
 import './styles.css';
+import Console from './console/Console';
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
+const Local =
+  import.meta.env.VITE_PUBLIC_DEMO === 'true'
+    ? null
+    : lazy(() => import('./App'));
+const local =
+  import.meta.env.VITE_PUBLIC_DEMO !== 'true' && location.pathname === '/local';
+createRoot(document.getElementById('root')).render(
+  local ? (
+    <Suspense fallback="Loading local tools…">
+      <Local />
+    </Suspense>
+  ) : (
+    <Console />
+  ),
 );
